@@ -54,6 +54,6 @@ Les seuls déplacements permis à l'agent : « À faire » → « En cours » �
 
 ## Git
 
-- Messages de commit en français, courts, à l'impératif ou descriptifs.
+- Messages de commit et titres de pull request en anglais, courts, qui disent pourquoi. La conversation avec l'utilisateur reste en français.
 - Ne jamais commiter `local.properties`, `keystore.properties`, `CLAUDE.local.md`, des clés de signature ou des APK.
 - L'utilisateur travaille sous Windows PowerShell 5.1 : les commandes qu'on lui donne n'utilisent pas `&&`.
