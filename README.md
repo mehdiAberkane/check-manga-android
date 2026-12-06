@@ -180,6 +180,14 @@ Le workflow a deux jobs :
 Les actions sont épinglées sur un SHA de commit ; Dependabot (`.github/dependabot.yml`) propose leurs
 mises à jour.
 
+### Analyse de code (CodeQL)
+
+Le workflow `.github/workflows/codeql.yml` analyse le code Kotlin avec CodeQL (analyse statique, SAST) sur
+chaque pull request, chaque push sur `main` et chaque lundi. Il compile l'APK debug pour que CodeQL observe
+la compilation, sans secret ni publication. Les alertes sont dans l'onglet *Security > Code scanning* du
+dépôt. Ce n'est pas un check exigé par la protection de `main` : une alerte n'empêche pas la fusion, il faut
+la consulter.
+
 `version.json` décrit l'APK de la release :
 
 ```json
