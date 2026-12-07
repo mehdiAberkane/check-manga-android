@@ -188,6 +188,15 @@ la compilation, sans secret ni publication. Les alertes sont dans l'onglet *Secu
 dépôt. Ce n'est pas un check exigé par la protection de `main` : une alerte n'empêche pas la fusion, il faut
 la consulter.
 
+Chaque release contient aussi son **SBOM** au format CycloneDX (`manga-reminder-X.Y.cdx.json`, ou
+`manga-reminder.cdx.json` pour la pre-release `latest`) : la liste des bibliothèques embarquées dans l'APK et
+leurs versions, générée par le plugin Gradle CycloneDX. Un outil comme OSV-Scanner ou Grype peut le comparer
+aux failles connues sans recompiler :
+
+```bash
+grype sbom:manga-reminder-1.6.cdx.json
+```
+
 `version.json` décrit l'APK de la release :
 
 ```json

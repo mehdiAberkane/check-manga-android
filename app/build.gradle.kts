@@ -4,6 +4,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.cyclonedx)
 }
 
 // Clé de signature release : fichier local, jamais versionné (voir README).
@@ -76,6 +77,14 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
     }
+}
+
+// SBOM CycloneDX publié avec chaque release : seulement ce que l'APK release embarque (ni tests, ni outils).
+tasks.cyclonedxDirectBom {
+    includeConfigs.set(listOf("releaseRuntimeClasspath"))
+    componentName.set("manga-reminder")
+    componentVersion.set(android.defaultConfig.versionName)
+    projectType.set(org.cyclonedx.model.Component.Type.APPLICATION)
 }
 
 dependencies {
