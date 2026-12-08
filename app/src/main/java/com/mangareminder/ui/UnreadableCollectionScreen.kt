@@ -105,10 +105,10 @@ fun UnreadableCollectionScreen(
 
     pendingImport?.let { imported ->
         ImportDialog(
-            importedCount = imported.size,
-            currentCount = 0,
+            imported = imported,
+            current = emptyList(),
             onDismiss = onCancelImport,
-            onConfirm = onConfirmImport,
+            onReplace = onConfirmImport,
         )
     }
     if (confirmEmpty) {

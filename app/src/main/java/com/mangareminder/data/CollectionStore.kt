@@ -12,6 +12,8 @@ sealed interface UndoAction {
     data class Deleted(val series: Series) : UndoAction
     /** previous : la collection remplacée par l'import. */
     data class Imported(val previous: List<Series>, val count: Int) : UndoAction
+    /** previous : la collection avant la fusion. */
+    data class Merged(val previous: List<Series>) : UndoAction
 }
 
 /**
@@ -106,6 +108,7 @@ class CollectionStore(
         when (val action = _undo.value) {
             is UndoAction.Deleted -> update { restoreSeries(it, action.series) }
             is UndoAction.Imported -> update { action.previous }
+            is UndoAction.Merged -> update { action.previous }
             null -> return false
         }
         _undo.value = null
@@ -166,6 +169,17 @@ class CollectionStore(
         update { series }
         // Depuis l'écran « collection illisible », il n'y a rien à quoi revenir.
         if (!recovering) _undo.value = UndoAction.Imported(previous, series.size)
+    }
+
+    /** Ajoute la sauvegarde en attente à la collection, sans rien retirer. */
+    fun mergeImport() {
+        val imported = _pendingImport.value ?: return
+        // Collection illisible : il n'y a rien avec quoi fusionner, l'import reste proposé.
+        if (!_loaded.value || _unreadable.value) return
+        _pendingImport.value = null
+        val previous = _series.value
+        update { mergeCollections(it, imported).series }
+        _undo.value = UndoAction.Merged(previous)
     }
 
     /**

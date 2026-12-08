@@ -1,5 +1,7 @@
 package com.mangareminder.ui
 
+import com.mangareminder.data.Series
+import com.mangareminder.data.mergeCollections
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -187,22 +189,62 @@ fun AddVolumesDialog(onDismiss: () -> Unit, onConfirm: (Set<Int>) -> Unit) {
     )
 }
 
+/**
+ * Collection vide : un simple import. Sinon « Fusionner » (rien n'est retiré) ou « Remplacer ».
+ * @param onMerge ignoré quand la collection est vide.
+ */
 @Composable
-fun ImportDialog(importedCount: Int, currentCount: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ImportDialog(
+    imported: List<Series>,
+    current: List<Series>,
+    onDismiss: () -> Unit,
+    onReplace: () -> Unit,
+    onMerge: () -> Unit = {},
+) {
+    val merge = remember(imported, current) { mergeCollections(current, imported) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.import_title)) },
         text = {
-            Text(
-                if (currentCount == 0) pluralStringResource(R.plurals.import_add, importedCount, importedCount)
-                else stringResource(
-                    R.string.import_replace,
-                    pluralStringResource(R.plurals.series_count, currentCount, currentCount),
-                    pluralStringResource(R.plurals.series_count, importedCount, importedCount),
+            if (current.isEmpty()) {
+                Text(pluralStringResource(R.plurals.import_add, imported.size, imported.size))
+                return@AlertDialog
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    if (merge.changesNothing) stringResource(R.string.import_merge_nothing)
+                    else stringResource(
+                        R.string.import_merge,
+                        pluralStringResource(R.plurals.merge_added, merge.added, merge.added),
+                        pluralStringResource(R.plurals.merge_completed, merge.completed, merge.completed),
+                        pluralStringResource(R.plurals.merge_volumes, merge.volumesAdded, merge.volumesAdded),
+                    ),
                 )
-            )
+                if (merge.skipped > 0) {
+                    Text(
+                        stringResource(R.string.import_merge_full, merge.skipped),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Text(
+                    stringResource(
+                        R.string.import_replace,
+                        pluralStringResource(R.plurals.series_count, current.size, current.size),
+                        pluralStringResource(R.plurals.series_count, imported.size, imported.size),
+                    ),
+                )
+            }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.action_import)) } },
+        confirmButton = {
+            if (current.isEmpty()) {
+                TextButton(onClick = onReplace) { Text(stringResource(R.string.action_import)) }
+            } else {
+                TextButton(onClick = onReplace) { Text(stringResource(R.string.action_replace)) }
+                TextButton(onClick = onMerge, enabled = !merge.changesNothing) {
+                    Text(stringResource(R.string.action_merge))
+                }
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

@@ -237,6 +237,7 @@ private fun MangaReminderApp(
             pendingImport = pendingImport,
             onReadBackup = viewModel::readBackup,
             onConfirmImport = viewModel::confirmImport,
+            onMergeImport = viewModel::mergeImport,
             onCancelImport = viewModel::cancelImport,
             releases = releases,
             onCheckReleases = viewModel::checkReleasesNow,

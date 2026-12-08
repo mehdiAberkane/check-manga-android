@@ -45,7 +45,13 @@
     <string name="volumes_hint" tools:ignore="TypographyDashes">Un numéro, une plage (1-12) ou une liste</string>
     <string name="volumes_invalid">Format non reconnu</string>
     <string name="import_title">Importer la sauvegarde ?</string>
-    <string name="import_replace">Ta collection actuelle (%1$s) sera remplacée par celle de la sauvegarde (%2$s).</string>
+    <string name="import_replace">Remplacer : ta collection actuelle (%1$s) sera remplacée par celle de la sauvegarde (%2$s).</string>
+    <string name="import_merge">Fusionner, sans rien retirer : %1$s, %2$s, %3$s.</string>
+    <string name="import_merge_nothing">Fusionner : la sauvegarde n\'apporte rien de plus que ta collection.</string>
+    <string name="import_merge_full">Collection pleine : séries laissées de côté par la fusion : %1$d.</string>
+    <string name="import_merged">Sauvegarde fusionnée</string>
+    <string name="action_replace">Remplacer</string>
+    <string name="action_merge">Fusionner</string>
     <string name="save_error_title">Enregistrement impossible</string>
     <string name="save_error_text">Tes dernières modifications n\'ont pas pu être enregistrées sur le téléphone (stockage plein ?). Libère de la place, puis exporte ta collection pour ne rien perdre.</string>
     <string name="delete_title">Supprimer la série ?</string>
@@ -255,6 +261,21 @@
         <item quantity="one">%d série importée</item>
         <item quantity="many">%d séries importées</item>
         <item quantity="other">%d séries importées</item>
+    </plurals>
+    <plurals name="merge_added">
+        <item quantity="one">%d série ajoutée</item>
+        <item quantity="many">%d séries ajoutées</item>
+        <item quantity="other">%d séries ajoutées</item>
+    </plurals>
+    <plurals name="merge_completed">
+        <item quantity="one">%d série complétée</item>
+        <item quantity="many">%d séries complétées</item>
+        <item quantity="other">%d séries complétées</item>
+    </plurals>
+    <plurals name="merge_volumes">
+        <item quantity="one">%d tome ajouté</item>
+        <item quantity="many">%d tomes ajoutés</item>
+        <item quantity="other">%d tomes ajoutés</item>
     </plurals>
     <plurals name="import_add">
         <item quantity="one">%d série va être ajoutée.</item>

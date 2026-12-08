@@ -303,6 +303,11 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         syncScheduler()
     }
 
+    fun mergeImport() {
+        store.mergeImport()
+        syncScheduler()
+    }
+
     fun cancelImport() = store.cancelImport()
 
     /** Collection illisible : propose la dernière sauvegarde automatique (via la confirmation d'import). */
