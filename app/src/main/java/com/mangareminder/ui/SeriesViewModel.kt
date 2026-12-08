@@ -137,7 +137,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     val coverSearch: StateFlow<CoverSearch?> = _coverSearch.asStateFlow()
 
     /**
-     * Une seule recherche Google Books, lancée par l'utilisateur (le quota de l'API est partagé).
+     * Recherche Google Books lancée par l'utilisateur (le quota de l'API est limité).
      * Si elle échoue, on propose au moins les couvertures déjà trouvées par la surveillance.
      */
     fun searchCovers(series: Series) {
