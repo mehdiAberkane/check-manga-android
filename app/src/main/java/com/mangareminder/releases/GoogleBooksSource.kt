@@ -38,6 +38,13 @@ object GoogleBooksSource : ReleaseSource {
         }
 
     /**
+     * Séries proposées à l'ajout pour un titre même partiel, lancé à la demande.
+     * @throws IOException si la source ne répond pas.
+     */
+    fun suggest(query: String): List<SeriesSuggestion> =
+        groupSeries(searchQueries(query).flatMap { parseFoundBooks(Http.get(googleBooksUrl(it), GOOGLE_BOOKS_HOSTS)) })
+
+    /**
      * Deux recherches par série : par titre, puis libre, qui ramène des tomes que la première oublie.
      * Pas de `orderBy=newest` : avec ce tri, l'API ne renvoie souvent aucun résultat.
      */

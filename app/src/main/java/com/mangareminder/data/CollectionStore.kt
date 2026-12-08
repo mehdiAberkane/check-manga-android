@@ -1,5 +1,6 @@
 package com.mangareminder.data
 
+import com.mangareminder.releases.isSafeCoverUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,10 +75,11 @@ class CollectionStore(
     /** Après les écritures en attente (la tâche de fond relit series.json). */
     fun afterSave(action: () -> Unit) = saver.execute(action)
 
-    fun addSeries(title: String, totalVolumes: Int?): Long {
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long {
         // Deux ajouts dans la même milliseconde ne doivent pas partager un id.
         val id = maxOf(clock(), (_series.value.maxOfOrNull { it.id } ?: 0) + 1)
-        update { it + Series(id = id, title = title, totalVolumes = totalVolumes) }
+        val safeCover = cover?.takeIf { isSafeCoverUrl(it) }
+        update { it + Series(id = id, title = title, totalVolumes = totalVolumes, cover = safeCover) }
         return id
     }
 

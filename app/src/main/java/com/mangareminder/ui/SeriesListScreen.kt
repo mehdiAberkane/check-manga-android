@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mangareminder.data.Series
 import com.mangareminder.data.formatVolumes
+import com.mangareminder.releases.SeriesSuggestion
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.SeriesReleases
 import kotlinx.coroutines.launch
@@ -80,7 +81,8 @@ import com.mangareminder.data.UndoAction
 fun SeriesListScreen(
     series: List<Series>,
     onOpen: (Long) -> Unit,
-    onAdd: (title: String, totalVolumes: Int?) -> Unit,
+    onAdd: (title: String, totalVolumes: Int?, cover: String?) -> Unit,
+    onSearchSeries: suspend (String) -> Result<List<SeriesSuggestion>>,
     onExport: suspend (Uri) -> Boolean,
     pendingImport: List<Series>?,
     onReadBackup: suspend (Uri) -> Boolean,
@@ -323,10 +325,11 @@ fun SeriesListScreen(
             initialTitle = "",
             initialTotal = null,
             onDismiss = { showAdd = false },
-            onConfirm = { title, total ->
+            onConfirm = { title, total, cover ->
                 showAdd = false
-                onAdd(title, total)
+                onAdd(title, total, cover)
             },
+            onSearch = onSearchSeries,
         )
     }
     if (showBackup) {

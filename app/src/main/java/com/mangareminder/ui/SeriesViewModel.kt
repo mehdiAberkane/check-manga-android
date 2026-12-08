@@ -9,6 +9,7 @@ import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import androidx.lifecycle.viewModelScope
 import com.mangareminder.releases.GoogleBooksSource
+import com.mangareminder.releases.SeriesSuggestion
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.ReleaseScheduler
 import com.mangareminder.releases.coverChoices
@@ -250,7 +251,12 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissSaveError() = store.dismissSaveError()
 
-    fun addSeries(title: String, totalVolumes: Int?): Long = store.addSeries(title, totalVolumes)
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long =
+        store.addSeries(title, totalVolumes, cover)
+
+    /** Séries Google Books proposées pour ce titre. */
+    suspend fun suggestSeries(query: String): Result<List<SeriesSuggestion>> =
+        withContext(Dispatchers.IO) { runCatching { GoogleBooksSource.suggest(query) } }
 
     fun editSeries(id: Long, title: String, totalVolumes: Int?) = store.editSeries(id, title, totalVolumes)
 
