@@ -231,7 +231,8 @@ private fun MangaReminderApp(
         SeriesListScreen(
             series = series,
             onOpen = { selectedId = it },
-            onAdd = { title, total -> selectedId = viewModel.addSeries(title, total) },
+            onAdd = { title, total, cover -> selectedId = viewModel.addSeries(title, total, cover) },
+            onSearchSeries = viewModel::suggestSeries,
             onExport = viewModel::exportTo,
             pendingImport = pendingImport,
             onReadBackup = viewModel::readBackup,

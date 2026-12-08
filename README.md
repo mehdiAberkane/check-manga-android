@@ -37,6 +37,9 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   téléphone était hors ligne), une seconde notification rappelle qu'il est disponible, une seule fois.
   Les notifications et les lignes de sortie de la fiche ont un bouton « Je l'ai », qui coche le tome.
 
+  À l'ajout d'une série, « Rechercher sur Google Books » propose les séries trouvées pour le titre saisi :
+  en choisir une remplit le titre, la couverture et le nombre de tomes parus (modifiables). La saisie libre
+  reste possible, y compris hors connexion.
   Chaque série fait deux recherches (par titre, puis libre) ; seuls les livres en français sont gardés,
   et un « s » d'écart est toléré dans un titre d'au moins trois mots.
   Un livre n'est compté comme un tome de la série que si son titre commence par le titre de la série, suivi

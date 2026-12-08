@@ -249,7 +249,7 @@ fun SeriesDetailScreen(
             initialTitle = series.title,
             initialTotal = series.totalVolumes,
             onDismiss = { showEdit = false },
-            onConfirm = { title, total ->
+            onConfirm = { title, total, _ ->
                 showEdit = false
                 onEdit(title, total)
             },

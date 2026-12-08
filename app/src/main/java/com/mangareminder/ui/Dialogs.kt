@@ -1,5 +1,21 @@
 package com.mangareminder.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import com.mangareminder.releases.SeriesSuggestion
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,14 +41,53 @@ import com.mangareminder.R
 import androidx.compose.ui.res.pluralStringResource
 
 @Composable
+private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (SeriesSuggestion) -> Unit) {
+    val found = result.getOrNull()
+    if (found.isNullOrEmpty()) {
+        Text(
+            stringResource(if (result.isFailure) R.string.cover_search_failed else R.string.suggest_none),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        found.forEach { suggestion ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(suggestion) },
+            ) {
+                val coverModifier = Modifier.width(40.dp).aspectRatio(2f / 3f)
+                if (suggestion.cover != null) CoverImage(suggestion.cover, null, coverModifier)
+                else Spacer(coverModifier)
+                Column {
+                    Text(suggestion.title, style = MaterialTheme.typography.bodyLarge)
+                    suggestion.lastVolume?.let {
+                        Text(stringResource(R.string.suggest_last_volume, it), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SeriesDialog(
     heading: String,
     initialTitle: String,
     initialTotal: Int?,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, totalVolumes: Int?) -> Unit,
+    onConfirm: (title: String, totalVolumes: Int?, cover: String?) -> Unit,
+    /** Recherche de séries (ajout seulement) ; null : pas de bouton « Rechercher ». */
+    onSearch: (suspend (String) -> Result<List<SeriesSuggestion>>)? = null,
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
+    // Proposition choisie : sa couverture n'est gardée que si le titre n'est pas modifié ensuite.
+    var chosenTitle by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosenCover by rememberSaveable { mutableStateOf<String?>(null) }
+    var suggestions by remember { mutableStateOf<Result<List<SeriesSuggestion>>?>(null) }
+    var searching by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var total by rememberSaveable { mutableStateOf(initialTotal?.toString() ?: "") }
     val totalValue = total.toIntOrNull()
     val totalValid = total.isEmpty() || (totalValue != null && totalValue in 1..MAX_VOLUME)
@@ -41,7 +96,10 @@ fun SeriesDialog(
         onDismissRequest = onDismiss,
         title = { Text(heading) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it.take(SeriesRepository.MAX_TITLE_LENGTH) },
@@ -49,6 +107,29 @@ fun SeriesDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 )
+                if (onSearch != null) {
+                    TextButton(
+                        enabled = !searching && title.isNotBlank(),
+                        onClick = {
+                            searching = true
+                            suggestions = null
+                            scope.launch {
+                                suggestions = onSearch(title.trim())
+                                searching = false
+                            }
+                        },
+                    ) { Text(stringResource(R.string.suggest_search)) }
+                    if (searching) CircularProgressIndicator()
+                    suggestions?.let { result ->
+                        SuggestionList(result) { picked ->
+                            title = picked.title
+                            chosenTitle = picked.title
+                            chosenCover = picked.cover
+                            picked.lastVolume?.let { total = it.toString() }
+                            suggestions = null
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = total,
                     onValueChange = { total = it.filter(Char::isDigit).take(3) },
@@ -62,7 +143,7 @@ fun SeriesDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(title.trim(), totalValue) },
+                onClick = { onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }) },
                 enabled = title.isNotBlank() && totalValid,
             ) { Text(stringResource(R.string.action_save)) }
         },

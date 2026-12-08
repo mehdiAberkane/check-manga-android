@@ -34,6 +34,9 @@
     <string name="missing_volumes">Manquants : %1$s</string>
     <string name="no_volume">Aucun tome</string>
     <string name="field_title">Titre</string>
+    <string name="suggest_search">Rechercher sur Google Books</string>
+    <string name="suggest_none">Aucune série trouvée. Tu peux garder ton titre et enregistrer.</string>
+    <string name="suggest_last_volume">Dernier tome paru : %1$d</string>
     <string name="field_total">Nombre de tomes parus</string>
     <string name="field_total_hint">Optionnel : laisse vide si tu ne sais pas</string>
     <string name="add_volumes_title">Ajouter des tomes</string>
