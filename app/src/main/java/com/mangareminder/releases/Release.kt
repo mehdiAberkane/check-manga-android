@@ -127,7 +127,8 @@ private val PREFIXED_NUMBER = Regex("^(?:t|tome|vol|volume|n|no)(\\d{1,3})$")
 /**
  * Numéro de tome d'un livre de la série, ou null si le livre n'appartient pas à la série
  * ou n'a pas de numéro reconnaissable.
- * - le titre de la série doit être au début du titre du livre ;
+ * - le titre de la série doit être au début du titre du livre (pour un titre d'au moins trois mots,
+ *   un « s » d'écart est toléré : « Achat en ligne » / « Achats en ligne ») ;
  * - entre les deux, seulement des mots neutres ([NEUTRAL_WORDS]) ;
  * - après le numéro, tout est accepté (sous-titre du tome).
  * @param displayNumber numéro donné à part par la source (Google Books `seriesInfo`), utilisé si
@@ -136,8 +137,14 @@ private val PREFIXED_NUMBER = Regex("^(?:t|tome|vol|volume|n|no)(\\d{1,3})$")
 fun extractVolume(bookTitle: String, seriesTitle: String, displayNumber: String? = null): Int? {
     val book = normalizeTitle(bookTitle)
     val series = normalizeTitle(seriesTitle)
-    if (series.isEmpty() || !(book == series || book.startsWith("$series "))) return null
-    val words = book.removePrefix(series).trim().split(' ').filter { it.isNotEmpty() }
+    if (series.isEmpty()) return null
+    val seriesWords = series.split(' ')
+    val bookWords = book.split(' ')
+    // Titre court : un « s » peut désigner une autre série, on exige le mot exact.
+    val tolerant = seriesWords.size >= 3
+    if (bookWords.size < seriesWords.size) return null
+    if (seriesWords.indices.any { !sameWord(seriesWords[it], bookWords[it], tolerant) }) return null
+    val words = bookWords.drop(seriesWords.size)
     for (word in words) {
         (NUMBER.find(word) ?: PREFIXED_NUMBER.find(word))?.let { match ->
             return match.groupValues[1].toInt().takeIf { it in 1..999 }
@@ -147,6 +154,11 @@ fun extractVolume(bookTitle: String, seriesTitle: String, displayNumber: String?
     return displayNumber?.trim()?.toIntOrNull()?.takeIf { it in 1..999 }
 }
 
+private fun sameWord(a: String, b: String, tolerant: Boolean): Boolean =
+    a == b || (tolerant && (isPluralOf(a, b) || isPluralOf(b, a)))
+
+private fun isPluralOf(plural: String, word: String) = word.length >= 4 && plural == word + "s"
+
 /** "2026-12-05" -> "05/12/2026", "2026-12" -> "12/2026", "2026" -> "2026". */
 fun formatReleaseDate(date: String?): String? {
     if (date.isNullOrBlank()) return null
@@ -154,8 +166,16 @@ fun formatReleaseDate(date: String?): String? {
     return parts.reversed().joinToString("/")
 }
 
-/** Garde un tome par numéro, en préférant la date la plus précise. */
+/**
+ * Garde un tome par numéro, en préférant la date la plus précise puis la plus ancienne (une
+ * réédition ne remplace pas la sortie d'origine), avec une couverture si l'un des livres en a une.
+ */
 fun mergeReleases(releases: List<Release>): List<Release> =
     releases.groupBy { it.volume }
-        .map { (_, sameVolume) -> sameVolume.maxBy { it.date?.length ?: 0 } }
+        .map { (_, sameVolume) ->
+            val best = sameVolume.maxWith(
+                compareBy<Release> { it.date?.length ?: 0 }.thenByDescending { it.date.orEmpty() },
+            )
+            best.copy(cover = best.cover ?: sameVolume.firstNotNullOfOrNull { it.cover })
+        }
         .sortedByDescending { it.volume }

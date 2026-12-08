@@ -32,10 +32,22 @@ fun googleBooksUrl(query: String, key: String? = GoogleBooksKeyStore.key): URL =
 object GoogleBooksSource : ReleaseSource {
     override val name = "Google Books"
 
-    override fun search(seriesTitle: String): List<Release> {
-        val query = URLEncoder.encode("intitle:\"$seriesTitle\"", "UTF-8")
-        val url = googleBooksUrl("$query&langRestrict=fr&printType=books&orderBy=newest&maxResults=40")
-        return parse(Http.get(url, GOOGLE_BOOKS_HOSTS), seriesTitle)
+    override fun search(seriesTitle: String): List<Release> =
+        searchQueries(seriesTitle).flatMap { query ->
+            parse(Http.get(googleBooksUrl(query), GOOGLE_BOOKS_HOSTS), seriesTitle)
+        }
+
+    /**
+     * Deux recherches par série : par titre, puis libre, qui ramène des tomes que la première oublie.
+     * Pas de `orderBy=newest` : avec ce tri, l'API ne renvoie souvent aucun résultat.
+     */
+    fun searchQueries(seriesTitle: String): List<String> {
+        val byTitle = URLEncoder.encode("intitle:\"$seriesTitle\"", "UTF-8")
+        val free = URLEncoder.encode(seriesTitle, "UTF-8")
+        return listOf(
+            "$byTitle&langRestrict=fr&printType=books&maxResults=40",
+            "$free&printType=books&maxResults=40",
+        )
     }
 
     /** Essaie une clé (pas forcément enregistrée) avec une petite requête. À appeler hors du fil principal. */
@@ -50,6 +62,8 @@ object GoogleBooksSource : ReleaseSource {
         val items = JSONObject(json).optJSONArray("items") ?: return emptyList()
         return (0 until items.length()).mapNotNull { i ->
             val info = items.getJSONObject(i).optJSONObject("volumeInfo") ?: return@mapNotNull null
+            // `langRestrict` n'est pas strict : une édition japonaise aurait d'autres numéros.
+            if (info.optString("language") !in setOf("", "fr")) return@mapNotNull null
             val title = listOf(info.optString("title"), info.optString("subtitle"))
                 .filter { it.isNotBlank() }
                 .joinToString(" - ")
@@ -59,7 +73,8 @@ object GoogleBooksSource : ReleaseSource {
             Release(
                 volume = volume,
                 title = title,
-                date = info.optString("publishedDate").takeIf { it.matches(RELEASE_DATE) },
+                // Parfois suivie d'une heure : « 2026-12-11T00:00:00+01:00 ».
+                date = info.optString("publishedDate").substringBefore('T').takeIf { it.matches(RELEASE_DATE) },
                 source = name,
                 link = info.optString("infoLink").takeIf { isSafeLink(it) },
                 cover = normalizeCoverUrl(info.optJSONObject("imageLinks")?.optString("thumbnail")),
