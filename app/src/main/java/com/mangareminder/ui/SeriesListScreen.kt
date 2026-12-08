@@ -87,6 +87,7 @@ fun SeriesListScreen(
     pendingImport: List<Series>?,
     onReadBackup: suspend (Uri) -> Boolean,
     onConfirmImport: () -> Unit,
+    onMergeImport: () -> Unit,
     onCancelImport: () -> Unit,
     releases: Map<Long, SeriesReleases>,
     onCheckReleases: () -> Unit,
@@ -123,6 +124,7 @@ fun SeriesListScreen(
         val message = when (action) {
             is UndoAction.Deleted -> resources.getString(R.string.series_deleted, action.series.title)
             is UndoAction.Imported -> resources.getQuantityString(R.plurals.series_imported, action.count, action.count)
+            is UndoAction.Merged -> resources.getString(R.string.import_merged)
         }
         val result = snackbar.showSnackbar(
             message,
@@ -351,10 +353,11 @@ fun SeriesListScreen(
 
     pendingImport?.let { imported ->
         ImportDialog(
-            importedCount = imported.size,
-            currentCount = series.size,
+            imported = imported,
+            current = series,
             onDismiss = onCancelImport,
-            onConfirm = onConfirmImport,
+            onReplace = onConfirmImport,
+            onMerge = onMergeImport,
         )
     }
 }

@@ -23,6 +23,8 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   transfert vers un nouveau téléphone). Seule la collection est sauvegardée : pas les fichiers
   temporaires, ni le cache des sorties (`releases.json`, reconstruit), ni un `series.json.corrupt` mis de
   côté. Règles : `res/xml/data_extraction_rules.xml` (Android 12+) et `res/xml/backup_rules.xml` (8 à 11).
+- Import d'une sauvegarde au choix : « Fusionner » (rapproche les séries par titre, ajoute les tomes et les
+  séries qui manquent, ne retire rien ; résumé avant de confirmer) ou « Remplacer » toute la collection.
 - Export / import de la collection dans un fichier JSON (menu ⋮). Après un import ou la suppression d'une série,
   un message « Annuler » permet de revenir en arrière pendant une dizaine de secondes.
 - Sauvegarde automatique (menu ⋮) : on choisit une fois un dossier (téléphone, Google Drive…) et

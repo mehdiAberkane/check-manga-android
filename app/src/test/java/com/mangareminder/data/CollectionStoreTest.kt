@@ -215,4 +215,17 @@ class CollectionStoreTest {
         assertFalse(store().markOwned(1, 1))
         assertEquals("pas du json", File(tmp.root, "series.json").readText())
     }
+
+    @Test
+    fun `fusion d'une sauvegarde, annulable`() {
+        val s = store()
+        s.load()
+        s.addSeries("Naruto", null)
+        s.setPendingImport(listOf(Series(1, "Bleach")))
+        s.mergeImport()
+        assertEquals(listOf("Bleach", "Naruto"), s.series.value.map { it.title })
+        assertEquals(null, s.pendingImport.value)
+        s.undo()
+        assertEquals(listOf("Naruto"), s.series.value.map { it.title })
+    }
 }
