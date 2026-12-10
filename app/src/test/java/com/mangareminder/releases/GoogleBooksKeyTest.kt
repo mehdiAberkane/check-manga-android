@@ -1,10 +1,10 @@
 package com.mangareminder.releases
 
+import java.io.IOException
+import java.net.SocketTimeoutException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.io.IOException
-import java.net.SocketTimeoutException
 
 class GoogleBooksKeyTest {
 

@@ -69,7 +69,9 @@ fun VolumeStatusDialog(
                 }
                 if (loan != null) {
                     Text(
-                        loan.date?.let { stringResource(R.string.lent_to_since, loan.to, formatReleaseDate(it).orEmpty()) }
+                        loan.date?.let {
+                            stringResource(R.string.lent_to_since, loan.to, formatReleaseDate(it).orEmpty())
+                        }
                             ?: stringResource(R.string.volume_lent_to, loan.to),
                         style = MaterialTheme.typography.bodyLarge,
                     )

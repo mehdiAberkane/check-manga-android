@@ -1,17 +1,19 @@
 package com.mangareminder.data
 
 import com.mangareminder.releases.isSafeCoverUrl
+import java.io.IOException
+import java.util.concurrent.Executor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.io.IOException
-import java.util.concurrent.Executor
 
 /** Dernière opération annulable quelques secondes (message « Annuler »). */
 sealed interface UndoAction {
     data class Deleted(val series: Series) : UndoAction
+
     /** previous : la collection remplacée par l'import. */
     data class Imported(val previous: List<Series>, val count: Int) : UndoAction
+
     /** previous : la collection avant la fusion. */
     data class Merged(val previous: List<Series>) : UndoAction
 }
@@ -34,6 +36,7 @@ class CollectionStore(
     private val afterSaved: (List<Series>) -> Unit = {},
 ) {
     private val _loaded = MutableStateFlow(false)
+
     /** Faux tant que series.json n'a pas été lu : l'écran affiche un chargement. */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
@@ -41,6 +44,7 @@ class CollectionStore(
     val series: StateFlow<List<Series>> = _series.asStateFlow()
 
     private val _unreadable = MutableStateFlow(false)
+
     /**
      * series.json existe mais n'a pas pu être lu. Tant que l'utilisateur n'a pas choisi (restaurer,
      * importer, repartir de zéro), aucune modification n'est enregistrée : le fichier reste intact.
@@ -48,10 +52,12 @@ class CollectionStore(
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     private val _saveFailed = MutableStateFlow(false)
+
     /** Passe à true si une écriture échoue : les dernières modifications risquent d'être perdues. */
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
 
     private val _pendingImport = MutableStateFlow<List<Series>?>(null)
+
     /** Sauvegarde lue, en attente de confirmation (survit à une rotation : gardée hors de l'écran). */
     val pendingImport: StateFlow<List<Series>?> = _pendingImport.asStateFlow()
 
@@ -125,7 +131,13 @@ class CollectionStore(
         if (volume !in 1..MAX_VOLUME) return
         updateSeries(id) {
             // Un tome retiré perd aussi son statut de lecture et son prêt.
-            if (volume in it.ownedVolumes) it.withoutVolume(volume) else it.copy(ownedVolumes = it.ownedVolumes + volume)
+            if (volume in
+                it.ownedVolumes
+            ) {
+                it.withoutVolume(volume)
+            } else {
+                it.copy(ownedVolumes = it.ownedVolumes + volume)
+            }
         }
     }
 

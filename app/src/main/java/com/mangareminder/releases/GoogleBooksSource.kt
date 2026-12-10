@@ -1,11 +1,11 @@
 package com.mangareminder.releases
 
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import org.json.JSONObject
 
 /** Une source de sorties de tomes. D'autres sources (manga-news…) pourront s'ajouter. */
 interface ReleaseSource {
@@ -32,10 +32,9 @@ fun googleBooksUrl(query: String, key: String? = GoogleBooksKeyStore.key): URL =
 object GoogleBooksSource : ReleaseSource {
     override val name = "Google Books"
 
-    override fun search(seriesTitle: String): List<Release> =
-        searchQueries(seriesTitle).flatMap { query ->
-            parse(Http.get(googleBooksUrl(query), GOOGLE_BOOKS_HOSTS), seriesTitle)
-        }
+    override fun search(seriesTitle: String): List<Release> = searchQueries(seriesTitle).flatMap { query ->
+        parse(Http.get(googleBooksUrl(query), GOOGLE_BOOKS_HOSTS), seriesTitle)
+    }
 
     /**
      * Séries proposées à l'ajout pour un titre même partiel, lancé à la demande.
@@ -88,7 +87,6 @@ object GoogleBooksSource : ReleaseSource {
             ).sanitized()
         }
     }
-
 }
 
 object Http {
@@ -129,8 +127,10 @@ object Http {
                         }
                         out.toByteArray()
                     }
+
                     301, 302, 303, 307, 308 ->
                         current = redirectTarget(current, connection.getHeaderField("Location"), hosts)
+
                     else -> throw HttpStatusException(code)
                 }
             } finally {
@@ -156,7 +156,13 @@ object Http {
     }
 
     fun requireHttps(url: URL): URL {
-        if (!url.protocol.equals("https", ignoreCase = true)) throw IOException("Adresse non HTTPS refusée : ${url.protocol}")
+        if (!url.protocol.equals(
+                "https",
+                ignoreCase = true,
+            )
+        ) {
+            throw IOException("Adresse non HTTPS refusée : ${url.protocol}")
+        }
         return url
     }
 }

@@ -2,12 +2,12 @@ package com.mangareminder.update
 
 import com.mangareminder.BuildConfig
 import com.mangareminder.R
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Recherche d'une nouvelle version dans la dernière release GitHub. L'app ne télécharge ni
@@ -62,11 +62,13 @@ class Updater {
             }
             when (val code = connection.responseCode) {
                 HttpURLConnection.HTTP_OK -> return connection
+
                 301, 302, 303, 307, 308 -> {
                     val location = connection.getHeaderField("Location")
                     connection.disconnect()
                     current = URL(URL(current), location ?: throw IOException("Redirection sans adresse")).toString()
                 }
+
                 else -> {
                     connection.disconnect()
                     throw HttpStatusException(code)

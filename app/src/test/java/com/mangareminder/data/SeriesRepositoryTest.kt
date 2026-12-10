@@ -4,6 +4,7 @@ import com.mangareminder.data.SeriesRepository.Companion.MAX_SERIES
 import com.mangareminder.data.SeriesRepository.Companion.MAX_TITLE_LENGTH
 import com.mangareminder.data.SeriesRepository.Companion.fromJson
 import com.mangareminder.data.SeriesRepository.Companion.toJson
+import java.io.File
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +14,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class SeriesRepositoryTest {
 
@@ -160,9 +160,14 @@ class SeriesRepositoryTest {
 
     @Test
     fun `seules les copies les plus récentes sont gardées`() {
-        val names = (1..8).map { "series.json.corrupt-2026110$it-1200" } + listOf("series.json.corrupt", "series.json", "autre")
+        val names =
+            (1..8).map { "series.json.corrupt-2026110$it-1200" } + listOf("series.json.corrupt", "series.json", "autre")
         assertEquals(
-            listOf("series.json.corrupt-20261103-1200", "series.json.corrupt-20261102-1200", "series.json.corrupt-20261101-1200"),
+            listOf(
+                "series.json.corrupt-20261103-1200",
+                "series.json.corrupt-20261102-1200",
+                "series.json.corrupt-20261101-1200",
+            ),
             SeriesRepository.corruptCopiesToDelete(names),
         )
     }

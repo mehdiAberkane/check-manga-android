@@ -1,8 +1,8 @@
 package com.mangareminder.backup
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 class BackupFilesTest {
 
@@ -15,7 +15,11 @@ class BackupFilesTest {
     fun `seules les sauvegardes au-delà des plus récentes sont supprimées`() {
         val days = (1..10).map { backupFileName(LocalDate.of(2026, 11, it)) }
         assertEquals(
-            listOf("manga-reminder-2026-11-03.json", "manga-reminder-2026-11-02.json", "manga-reminder-2026-11-01.json"),
+            listOf(
+                "manga-reminder-2026-11-03.json",
+                "manga-reminder-2026-11-02.json",
+                "manga-reminder-2026-11-01.json",
+            ),
             backupsToDelete(days.shuffled()),
         )
         assertEquals(emptyList<String>(), backupsToDelete(days.take(KEPT_BACKUPS)))
@@ -42,7 +46,13 @@ class BackupFilesTest {
 
     @Test
     fun `sauvegarde la plus récente`() {
-        val names = listOf("manga-reminder-2026-11-20.json", "notes.txt", "manga-reminder-2026-11-22.json", "manga-reminder-2026-11-21.json")
+        val names =
+            listOf(
+                "manga-reminder-2026-11-20.json",
+                "notes.txt",
+                "manga-reminder-2026-11-22.json",
+                "manga-reminder-2026-11-21.json",
+            )
         assertEquals("manga-reminder-2026-11-22.json", latestBackupName(names))
         assertEquals(null, latestBackupName(listOf("notes.txt")))
     }

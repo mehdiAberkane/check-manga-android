@@ -35,7 +35,9 @@ fun mergeCollections(
         val position = positions[key]
         when {
             position != null -> result[position] = result[position].completedWith(other)
+
             result.size >= maxSeries -> skipped++
+
             else -> {
                 positions[key] = result.size
                 result += other.copy(id = nextId++)

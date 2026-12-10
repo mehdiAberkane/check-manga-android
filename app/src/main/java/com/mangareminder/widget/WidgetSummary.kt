@@ -1,10 +1,10 @@
 package com.mangareminder.widget
 
 import com.mangareminder.data.Series
+import com.mangareminder.data.shoppingList
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.SeriesReleases
 import java.time.LocalDate
-import com.mangareminder.data.shoppingList
 
 // --- Contenu du widget, sans dépendance Android (testé en unitaire). ---
 

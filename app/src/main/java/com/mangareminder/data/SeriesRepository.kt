@@ -2,15 +2,15 @@ package com.mangareminder.data
 
 import android.content.Context
 import com.mangareminder.releases.isSafeCoverUrl
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 
 /**
  * Stocke la collection dans un petit fichier JSON privé à l'application.
@@ -73,26 +73,33 @@ class SeriesRepository(dir: File) {
         fun toJson(series: List<Series>): String {
             val array = JSONArray()
             series.forEach { s ->
-                array.put(JSONObject().apply {
-                    put("id", s.id)
-                    put("title", s.title)
-                    s.totalVolumes?.let { put("total", it) }
-                    put("owned", JSONArray(s.ownedVolumes.sorted()))
-                    if (s.watched) put("watched", true)
-                    s.cover?.let { put("cover", it) }
-                    if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
-                    if (s.loans.isNotEmpty()) {
-                        put("loans", JSONArray().apply {
-                            s.loans.toSortedMap().forEach { (volume, loan) ->
-                                put(JSONObject().apply {
-                                    put("volume", volume)
-                                    put("to", loan.to)
-                                    loan.date?.let { put("date", it) }
-                                })
-                            }
-                        })
-                    }
-                })
+                array.put(
+                    JSONObject().apply {
+                        put("id", s.id)
+                        put("title", s.title)
+                        s.totalVolumes?.let { put("total", it) }
+                        put("owned", JSONArray(s.ownedVolumes.sorted()))
+                        if (s.watched) put("watched", true)
+                        s.cover?.let { put("cover", it) }
+                        if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
+                        if (s.loans.isNotEmpty()) {
+                            put(
+                                "loans",
+                                JSONArray().apply {
+                                    s.loans.toSortedMap().forEach { (volume, loan) ->
+                                        put(
+                                            JSONObject().apply {
+                                                put("volume", volume)
+                                                put("to", loan.to)
+                                                loan.date?.let { put("date", it) }
+                                            },
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    },
+                )
             }
             return array.toString()
         }
@@ -165,6 +172,7 @@ class SeriesRepository(dir: File) {
 
         const val MAX_SERIES = 5_000
         const val MAX_TITLE_LENGTH = 200
+
         /** Une vraie sauvegarde fait quelques dizaines de Ko. */
         const val MAX_BACKUP_BYTES = 1_000_000
     }
@@ -175,6 +183,7 @@ sealed interface LoadResult {
     /** Pas encore de fichier : première ouverture, collection vide. */
     data object Missing : LoadResult
     data class Ok(val series: List<Series>) : LoadResult
+
     /** JSON invalide ou lecture impossible : ne rien écrire tant que l'utilisateur n'a pas choisi. */
     data object Unreadable : LoadResult
 }

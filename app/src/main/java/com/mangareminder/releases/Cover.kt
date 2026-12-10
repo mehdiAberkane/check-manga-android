@@ -43,8 +43,7 @@ fun coverCacheName(url: String): String =
     MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
 
 /** Couverture automatique d'une série : celle du plus petit tome trouvé qui en a une (idéalement le tome 1). */
-fun SeriesReleases?.autoCover(): String? =
-    this?.releases?.filter { it.cover != null }?.minByOrNull { it.volume }?.cover
+fun SeriesReleases?.autoCover(): String? = this?.releases?.filter { it.cover != null }?.minByOrNull { it.volume }?.cover
 
 /** Couvertures proposées au choix, une par tome, dans l'ordre des tomes. */
 fun coverChoices(releases: List<Release>): List<Release> =
@@ -63,4 +62,3 @@ fun coverFilesToDelete(fileNames: Collection<String>, usedUrls: Collection<Strin
 /** Adresses des couvertures encore utilisées : choisies pour une série, ou trouvées par la surveillance. */
 fun usedCoverUrls(series: List<Series>, releases: Map<Long, SeriesReleases>): Set<String> =
     series.mapNotNull { it.cover }.toSet() + releases.values.flatMap { sr -> sr.releases.mapNotNull { it.cover } }
-

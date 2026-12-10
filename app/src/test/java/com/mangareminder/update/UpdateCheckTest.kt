@@ -36,7 +36,9 @@ class UpdateCheckTest {
     fun `hôtes autorisés`() {
         assertTrue(isAllowedUrl(LATEST_RELEASE_URL))
         assertTrue(isAllowedUrl("$base/version.json"))
-        assertTrue(isAllowedUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x"))
+        assertTrue(
+            isAllowedUrl("https://release-assets.githubusercontent.com/github-production-release-asset/1/2?sig=x"),
+        )
         assertFalse(isAllowedUrl("http://github.com/$UPDATE_REPO"))
         assertFalse(isAllowedUrl("https://github.com.evil.example/x.apk"))
         assertFalse(isAllowedUrl("https://user@github.com/x.apk"))
@@ -56,7 +58,8 @@ class UpdateCheckTest {
 
     @Test
     fun `fichiers hors du dépôt ignorés`() {
-        val release = parseLatestRelease(releaseJson(apkUrl = "https://github.com/autre/depot/releases/download/v1.4/x.apk"))
+        val release =
+            parseLatestRelease(releaseJson(apkUrl = "https://github.com/autre/depot/releases/download/v1.4/x.apk"))
         assertEquals(listOf("version.json"), release.assets.map { it.name })
     }
 

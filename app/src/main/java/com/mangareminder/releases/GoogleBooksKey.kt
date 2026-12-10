@@ -26,8 +26,11 @@ enum class KeyTestResult { OK, REFUSED, QUOTA, NETWORK }
 /** Résultat d'un test de clé à partir de l'erreur levée par la requête (null : réponse 200). */
 fun keyTestResult(error: Throwable?): KeyTestResult = when {
     error == null -> KeyTestResult.OK
+
     // 400 (clé invalide) et 403 (API non activée, clé restreinte) : la clé ne convient pas.
     error is HttpStatusException && error.code in setOf(400, 401, 403) -> KeyTestResult.REFUSED
+
     error is HttpStatusException && error.code == 429 -> KeyTestResult.QUOTA
+
     else -> KeyTestResult.NETWORK
 }

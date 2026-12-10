@@ -53,23 +53,31 @@ fun SeriesReleases.sanitized(): SeriesReleases = SeriesReleases(
 fun releaseCacheToJson(data: Map<Long, SeriesReleases>): String {
     val root = JSONObject()
     data.forEach { (id, sr) ->
-        root.put(id.toString(), JSONObject().apply {
-            put("checkedAt", sr.checkedAt)
-            put("notifiedMax", sr.notifiedMax)
-            put("remindedMax", sr.remindedMax)
-            put("releases", JSONArray().apply {
-                sr.releases.forEach { r ->
-                    put(JSONObject().apply {
-                        put("volume", r.volume)
-                        put("title", r.title)
-                        r.date?.let { put("date", it) }
-                        put("source", r.source)
-                        r.link?.let { put("link", it) }
-                        r.cover?.let { put("cover", it) }
-                    })
-                }
-            })
-        })
+        root.put(
+            id.toString(),
+            JSONObject().apply {
+                put("checkedAt", sr.checkedAt)
+                put("notifiedMax", sr.notifiedMax)
+                put("remindedMax", sr.remindedMax)
+                put(
+                    "releases",
+                    JSONArray().apply {
+                        sr.releases.forEach { r ->
+                            put(
+                                JSONObject().apply {
+                                    put("volume", r.volume)
+                                    put("title", r.title)
+                                    r.date?.let { put("date", it) }
+                                    put("source", r.source)
+                                    r.link?.let { put("link", it) }
+                                    r.cover?.let { put("cover", it) }
+                                },
+                            )
+                        }
+                    },
+                )
+            },
+        )
     }
     return root.toString()
 }
@@ -99,7 +107,10 @@ fun releaseCacheFromJson(text: String): Map<Long, SeriesReleases> {
         }
         // remindedMax : absent des caches écrits avant le rappel du jour de sortie.
         result[id] = SeriesReleases(
-            o.optLong("checkedAt", 0), releases, o.optInt("notifiedMax", 0), o.optInt("remindedMax", 0),
+            o.optLong("checkedAt", 0),
+            releases,
+            o.optInt("notifiedMax", 0),
+            o.optInt("remindedMax", 0),
         ).sanitized()
     }
     return result

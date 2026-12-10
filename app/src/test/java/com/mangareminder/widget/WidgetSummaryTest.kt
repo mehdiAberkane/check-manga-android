@@ -3,11 +3,11 @@ package com.mangareminder.widget
 import com.mangareminder.data.Series
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.SeriesReleases
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class WidgetSummaryTest {
 
@@ -39,7 +39,9 @@ class WidgetSummaryTest {
 
     @Test
     fun `prochaines sorties datées d'abord, trois au plus`() {
-        val series = listOf("D", "C", "B", "A").mapIndexed { i, t -> Series(i.toLong(), t, ownedVolumes = setOf(1), watched = true) }
+        val series = listOf("D", "C", "B", "A").mapIndexed { i, t ->
+            Series(i.toLong(), t, ownedVolumes = setOf(1), watched = true)
+        }
         val releases = mapOf(
             0L to SeriesReleases(0, listOf(release(2)), 0),
             1L to SeriesReleases(0, listOf(release(2, "2027-01-10")), 0),

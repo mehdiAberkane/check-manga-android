@@ -17,10 +17,12 @@ fun normalizeIsbn(raw: String): String? {
             val sum = code.take(12).mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 1 else 3 }.sum()
             code.takeIf { (10 - sum % 10) % 10 == code[12] - '0' }
         }
+
         code.length == 10 && code.take(9).all { it.isDigit() } && (code[9].isDigit() || code[9] == 'X') -> {
             val sum = code.mapIndexed { i, c -> (10 - i) * if (c == 'X') 10 else c - '0' }.sum()
             code.takeIf { sum % 11 == 0 }
         }
+
         else -> null
     }
 }
@@ -61,7 +63,8 @@ fun matchScannedBook(series: List<Series>, bookTitle: String): ScanMatch {
 }
 
 // « - Tome 45 », « T45 », « Vol. 3 », « 45 » en fin de titre, avec ce qui suit.
-private val VOLUME_PART = Regex("(?i)[\\s\\-–—,.:]*\\b(tome|tomes|volume|vol|t|n°|n)\\.?\\s*\\d{1,3}\\b.*$|[\\s\\-–—,.:]+\\d{1,3}\\s*$")
+private val VOLUME_PART =
+    Regex("(?i)[\\s\\-–—,.:]*\\b(tome|tomes|volume|vol|t|n°|n)\\.?\\s*\\d{1,3}\\b.*$|[\\s\\-–—,.:]+\\d{1,3}\\s*$")
 
 /** Titre de série proposé à partir du titre du livre, sans la mention du tome. */
 fun suggestSeriesTitle(bookTitle: String): String =

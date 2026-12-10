@@ -77,7 +77,8 @@ fun ApiKeyDialog(
                     Text(stringResource(R.string.api_key_open_console))
                 }
                 Text(
-                    savedMask?.let { stringResource(R.string.api_key_saved, it) } ?: stringResource(R.string.api_key_none),
+                    savedMask?.let { stringResource(R.string.api_key_saved, it) }
+                        ?: stringResource(R.string.api_key_none),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 OutlinedTextField(
@@ -86,7 +87,19 @@ fun ApiKeyDialog(
                         input = it.take(120)
                         message = null
                     },
-                    label = { Text(stringResource(if (savedMask == null) R.string.api_key_field else R.string.api_key_field_replace)) },
+                    label = {
+                        Text(
+                            stringResource(
+                                if (savedMask ==
+                                    null
+                                ) {
+                                    R.string.api_key_field
+                                } else {
+                                    R.string.api_key_field_replace
+                                },
+                            ),
+                        )
+                    },
                     singleLine = true,
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
@@ -139,8 +152,11 @@ fun ApiKeyDialog(
                         color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
                 }
-                Text(stringResource(R.string.api_key_privacy), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.api_key_privacy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {

@@ -23,8 +23,14 @@ class AppearanceTest {
     fun `réglages relus`() {
         val settings = read(
             mapOf(
-                "theme" to "DARK", "dynamic" to true, "accent" to "GREEN", "pure_black" to true,
-                "grid" to "LARGE", "background" to true, "background_version" to 42L, "background_dim" to 0.3f,
+                "theme" to "DARK",
+                "dynamic" to true,
+                "accent" to "GREEN",
+                "pure_black" to true,
+                "grid" to "LARGE",
+                "background" to true,
+                "background_version" to 42L,
+                "background_dim" to 0.3f,
             ),
         )
         assertEquals(

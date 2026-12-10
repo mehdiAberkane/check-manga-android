@@ -18,11 +18,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
-import androidx.compose.ui.res.stringResource
 
 /** Choix de la couverture parmi celles trouvées par Google Books, une par tome. */
 @Composable
@@ -41,7 +41,9 @@ fun CoverChooserDialog(
                     Text(stringResource(R.string.cover_searching))
                     CircularProgressIndicator(Modifier.padding(top = 16.dp))
                 }
+
                 CoverSearch.Failed -> Text(stringResource(R.string.cover_search_failed))
+
                 is CoverSearch.Results -> if (search.choices.isEmpty()) {
                     Text(stringResource(R.string.cover_none_found))
                 } else {

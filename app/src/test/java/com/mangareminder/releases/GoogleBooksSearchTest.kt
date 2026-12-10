@@ -11,7 +11,10 @@ class GoogleBooksSearchTest {
     fun `recherche par titre puis libre, sans tri par date`() {
         val queries = GoogleBooksSource.searchQueries("Hero Skill: Achat en ligne")
         assertEquals(2, queries.size)
-        assertEquals("intitle%3A%22Hero+Skill%3A+Achat+en+ligne%22&langRestrict=fr&printType=books&maxResults=40", queries[0])
+        assertEquals(
+            "intitle%3A%22Hero+Skill%3A+Achat+en+ligne%22&langRestrict=fr&printType=books&maxResults=40",
+            queries[0],
+        )
         assertEquals("Hero+Skill%3A+Achat+en+ligne&printType=books&maxResults=40", queries[1])
         queries.forEach { assertFalse("orderBy" in it) }
     }

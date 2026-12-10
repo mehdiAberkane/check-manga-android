@@ -1,9 +1,9 @@
 package com.mangareminder.releases
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class SeriesSuggestionTest {
 
@@ -30,14 +30,16 @@ class SeriesSuggestionTest {
 
     @Test
     fun `un tome à venir n'est pas compté comme paru`() {
-        val found = groupSeries(listOf(book("Frieren Tome 14", "2027-01-05"), book("Frieren Tome 13", "2026-10-01")), today)
+        val found =
+            groupSeries(listOf(book("Frieren Tome 14", "2027-01-05"), book("Frieren Tome 13", "2026-10-01")), today)
         assertEquals(13, found.single().lastVolume)
         assertNull(groupSeries(listOf(book("Frieren Tome 14", "2027-01-05")), today).single().lastVolume)
     }
 
     @Test
     fun `édition originale rattachée à la série`() {
-        val found = groupSeries(listOf(book("One Piece - Édition originale - Tome 105"), book("One Piece Tome 104")), today)
+        val found =
+            groupSeries(listOf(book("One Piece - Édition originale - Tome 105"), book("One Piece Tome 104")), today)
         assertEquals("One Piece", found.single().title)
         assertEquals(105, found.single().lastVolume)
     }

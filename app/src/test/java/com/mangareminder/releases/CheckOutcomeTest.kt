@@ -1,10 +1,10 @@
 package com.mangareminder.releases
 
 import com.mangareminder.data.Series
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDate
 
 class CheckOutcomeTest {
 

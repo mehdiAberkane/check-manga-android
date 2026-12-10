@@ -1,45 +1,45 @@
 package com.mangareminder
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.mangareminder.ui.SaveErrorDialog
-import com.mangareminder.ui.SeriesDetailScreen
-import com.mangareminder.ui.SeriesListScreen
-import com.mangareminder.ui.SeriesViewModel
-import com.mangareminder.ui.UpdateDialog
-import com.mangareminder.ui.UpdateViewModel
-import com.mangareminder.ui.theme.MangaReminderTheme
-import com.mangareminder.update.UpdateState
-import android.content.Intent
-import androidx.compose.runtime.LaunchedEffect
-import com.mangareminder.ui.ShoppingListScreen
-import com.mangareminder.ui.UpcomingReleasesScreen
-import com.mangareminder.ui.StatsScreen
 import com.mangareminder.ui.ApiKeyDialog
-import com.mangareminder.ui.ScanDialog
-import com.mangareminder.ui.startBarcodeScan
-import com.mangareminder.ui.UnreadableCollectionScreen
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
-import android.widget.Toast
-import androidx.compose.ui.unit.dp
 import com.mangareminder.ui.AppBackground
 import com.mangareminder.ui.AppearanceScreen
 import com.mangareminder.ui.AppearanceViewModel
+import com.mangareminder.ui.SaveErrorDialog
+import com.mangareminder.ui.ScanDialog
+import com.mangareminder.ui.SeriesDetailScreen
+import com.mangareminder.ui.SeriesListScreen
+import com.mangareminder.ui.SeriesViewModel
+import com.mangareminder.ui.ShoppingListScreen
+import com.mangareminder.ui.StatsScreen
+import com.mangareminder.ui.UnreadableCollectionScreen
+import com.mangareminder.ui.UpcomingReleasesScreen
+import com.mangareminder.ui.UpdateDialog
+import com.mangareminder.ui.UpdateViewModel
+import com.mangareminder.ui.startBarcodeScan
+import com.mangareminder.ui.theme.MangaReminderTheme
+import com.mangareminder.update.UpdateState
 
 class MainActivity : ComponentActivity() {
     /** Demande d'ouverture de la liste « À acheter » (widget), consommée par l'écran. */
@@ -125,7 +125,9 @@ private fun MangaReminderApp(
     val unreadable by viewModel.collectionUnreadable.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val startScan = { startBarcodeScan(context, onCode = viewModel::lookupIsbn, onUnavailable = viewModel::scanManually) }
+    val startScan = {
+        startBarcodeScan(context, onCode = viewModel::lookupIsbn, onUnavailable = viewModel::scanManually)
+    }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showShopping by rememberSaveable { mutableStateOf(false) }
     var showAppearance by rememberSaveable { mutableStateOf(false) }

@@ -1,10 +1,10 @@
 package com.mangareminder.releases
 
+import java.io.IOException
+import java.net.URL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import java.io.IOException
-import java.net.URL
 
 class HttpTest {
 
@@ -24,7 +24,9 @@ class HttpTest {
     fun `hôte autorisé, sans identifiants ni port exotique`() {
         assertEquals(page, Http.requireAllowed(page, api))
         assertEquals(URL("https://WWW.googleapis.com/x"), Http.requireAllowed(URL("https://WWW.googleapis.com/x"), api))
-        assertThrows(IOException::class.java) { Http.requireAllowed(URL("https://www.googleapis.com.evil.example/x"), api) }
+        assertThrows(IOException::class.java) {
+            Http.requireAllowed(URL("https://www.googleapis.com.evil.example/x"), api)
+        }
         assertThrows(IOException::class.java) { Http.requireAllowed(URL("https://user@www.googleapis.com/x"), api) }
         assertThrows(IOException::class.java) { Http.requireAllowed(URL("https://www.googleapis.com:8443/x"), api) }
     }

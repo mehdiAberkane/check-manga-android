@@ -14,12 +14,12 @@ import com.mangareminder.ui.theme.GridSize
 import com.mangareminder.ui.theme.MAX_BACKGROUND_DIM
 import com.mangareminder.ui.theme.ThemeMode
 import com.mangareminder.ui.theme.appearanceFrom
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Réglages d'apparence, dans des préférences privées (hors collection et hors sauvegarde Android).

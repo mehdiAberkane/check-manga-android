@@ -19,20 +19,20 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
+import com.mangareminder.data.Series
 import com.mangareminder.releases.COVER_HOSTS
 import com.mangareminder.releases.Http
 import com.mangareminder.releases.MAX_COVER_BYTES
+import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.coverCacheName
+import com.mangareminder.releases.coverFilesToDelete
 import com.mangareminder.releases.isSafeCoverUrl
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.mangareminder.releases.usedCoverUrls
 import java.io.File
 import java.net.URL
-import com.mangareminder.releases.usedCoverUrls
-import com.mangareminder.releases.coverFilesToDelete
-import com.mangareminder.releases.SeriesReleases
-import com.mangareminder.data.Series
-import androidx.core.content.edit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Miniatures de couvertures : en mémoire, puis dans le cache de l'app (vidé par Android si besoin,

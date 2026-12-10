@@ -1,13 +1,13 @@
 package com.mangareminder.releases
 
 import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import android.content.SharedPreferences
-import androidx.core.content.edit
 
 /**
  * Résultats des vérifications, par id de série, dans releases.json.
@@ -23,6 +23,7 @@ object ReleaseStore {
     val checking: StateFlow<Boolean> = _checking.asStateFlow()
 
     private val _lastError = MutableStateFlow<CheckError?>(null)
+
     /** Échec de la dernière vérification, gardé (préférences privées) jusqu'à la suivante qui réussit. */
     val lastError: StateFlow<CheckError?> = _lastError.asStateFlow()
 
@@ -32,7 +33,9 @@ object ReleaseStore {
     fun init(context: Context) {
         if (file != null) return
         prefs = context.applicationContext.getSharedPreferences("release_check", Context.MODE_PRIVATE).also { p ->
-            val failure = p.getString("error", null)?.let { name -> CheckFailure.entries.firstOrNull { it.name == name } }
+            val failure = p.getString("error", null)?.let { name ->
+                CheckFailure.entries.firstOrNull { it.name == name }
+            }
             _lastError.value = failure?.let { CheckError(it, p.getInt("failed", 0), p.getLong("at", 0)) }
         }
         val f = File(context.applicationContext.filesDir, "releases.json")
@@ -40,8 +43,10 @@ object ReleaseStore {
         _data.value = try {
             when {
                 !f.exists() -> emptyMap()
+
                 // Fichier anormalement gros : ignoré plutôt que chargé en mémoire.
                 f.length() > MAX_RELEASE_CACHE_BYTES -> emptyMap()
+
                 else -> releaseCacheFromJson(f.readText())
             }
         } catch (e: Exception) {

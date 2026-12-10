@@ -15,7 +15,15 @@ class VolumeSearchTest {
 
     @Test
     fun `numéro en fin de recherche, sous plusieurs formes`() {
-        for (q in listOf("one piece 45", "One Piece T45", "one piece t 45", "one piece tome 45", "one piece vol 45", "one piece #45", "  one piece 45  ")) {
+        for (q in listOf(
+            "one piece 45",
+            "One Piece T45",
+            "one piece t 45",
+            "one piece tome 45",
+            "one piece vol 45",
+            "one piece #45",
+            "  one piece 45  ",
+        )) {
             assertEquals(q, VolumeQuery("one piece", 45), parseVolumeQuery(q))
         }
     }

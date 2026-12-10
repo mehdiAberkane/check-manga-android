@@ -22,11 +22,14 @@ data class ShoppingEntry(
 /** Séries qui ont quelque chose à acheter, dans l'ordre de la liste reçue. */
 fun shoppingList(series: List<Series>, releases: Map<Long, SeriesReleases>): List<ShoppingEntry> =
     series.mapNotNull { s ->
-        val newer = if (!s.watched) emptyList()
-        else releases[s.id]?.releases.orEmpty()
-            .filter { it.volume > s.lastKnownVolume }
-            .distinctBy { it.volume }
-            .sortedBy { it.volume }
+        val newer = if (!s.watched) {
+            emptyList()
+        } else {
+            releases[s.id]?.releases.orEmpty()
+                .filter { it.volume > s.lastKnownVolume }
+                .distinctBy { it.volume }
+                .sortedBy { it.volume }
+        }
         ShoppingEntry(s, s.missingVolumes, newer).takeIf { it.missing.isNotEmpty() || it.newReleases.isNotEmpty() }
     }
 

@@ -102,7 +102,11 @@ object UpdateNotifier {
         val manager = context.getSystemService(NotificationManager::class.java)
         // Canal distinct des sorties : l'utilisateur peut couper l'un sans l'autre.
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_updates), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(
+                CHANNEL,
+                context.getString(R.string.channel_updates),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
         )
         val open = PendingIntent.getActivity(
             context,

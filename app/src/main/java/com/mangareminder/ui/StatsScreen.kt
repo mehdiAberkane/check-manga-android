@@ -37,11 +37,7 @@ import com.mangareminder.data.collectionStats
 
 /** Vue d'ensemble de la collection, calculée sur la liste en mémoire. */
 @Composable
-fun StatsScreen(
-    series: List<Series>,
-    onBack: () -> Unit,
-    onOpen: (Long) -> Unit,
-) {
+fun StatsScreen(series: List<Series>, onBack: () -> Unit, onOpen: (Long) -> Unit) {
     val stats = remember(series) { collectionStats(series) }
 
     Scaffold(
@@ -50,7 +46,10 @@ fun StatsScreen(
                 title = { Text(stringResource(R.string.stats_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
             )
@@ -96,7 +95,11 @@ fun StatsScreen(
             if (stats.mostMissing.isNotEmpty()) {
                 item {
                     Ranking(stringResource(R.string.stats_most_missing), stats.mostMissing, onOpen) { s ->
-                        pluralStringResource(R.plurals.stats_missing_count, s.missingVolumes.size, s.missingVolumes.size)
+                        pluralStringResource(
+                            R.plurals.stats_missing_count,
+                            s.missingVolumes.size,
+                            s.missingVolumes.size,
+                        )
                     }
                 }
             }
@@ -113,7 +116,12 @@ private fun StatRow(label: String, value: Int) {
 }
 
 @Composable
-private fun Ranking(title: String, series: List<Series>, onOpen: (Long) -> Unit, detail: @Composable (Series) -> String) {
+private fun Ranking(
+    title: String,
+    series: List<Series>,
+    onOpen: (Long) -> Unit,
+    detail: @Composable (Series) -> String,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(

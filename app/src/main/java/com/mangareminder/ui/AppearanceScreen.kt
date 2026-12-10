@@ -57,8 +57,8 @@ import com.mangareminder.ui.theme.MAX_BACKGROUND_DIM
 import com.mangareminder.ui.theme.ThemeMode
 import com.mangareminder.ui.theme.accentPreview
 import com.mangareminder.ui.theme.dynamicColorAvailable
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Page « Apparence » : thème, couleurs, taille de la grille, fond d'écran. */
 @Composable
@@ -88,7 +88,10 @@ fun AppearanceScreen(
                 title = { Text(stringResource(R.string.appearance_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
             )
@@ -108,27 +111,45 @@ fun AppearanceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .selectable(selected = settings.themeMode == mode, role = Role.RadioButton) { onThemeMode(mode) },
+                        .selectable(selected = settings.themeMode == mode, role = Role.RadioButton) {
+                            onThemeMode(mode)
+                        },
                 ) {
                     RadioButton(selected = settings.themeMode == mode, onClick = null)
                     Text(stringResource(label), modifier = Modifier.padding(start = 8.dp))
                 }
             }
-            SwitchRow(R.string.appearance_pure_black, R.string.appearance_pure_black_hint, settings.pureBlack, onPureBlack)
+            SwitchRow(
+                R.string.appearance_pure_black,
+                R.string.appearance_pure_black_hint,
+                settings.pureBlack,
+                onPureBlack,
+            )
 
             SectionTitle(R.string.appearance_colors)
             if (dynamicColorAvailable) {
-                SwitchRow(R.string.appearance_dynamic, R.string.appearance_dynamic_hint, settings.dynamicColor, onDynamicColor)
+                SwitchRow(
+                    R.string.appearance_dynamic,
+                    R.string.appearance_dynamic_hint,
+                    settings.dynamicColor,
+                    onDynamicColor,
+                )
             }
             val accentEnabled = !(settings.dynamicColor && dynamicColorAvailable)
             Text(
                 stringResource(R.string.appearance_accent),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (accentEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (accentEnabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Accent.entries.forEach { accent ->
-                    AccentDot(accent, selected = settings.accent == accent, enabled = accentEnabled) { onAccent(accent) }
+                    AccentDot(accent, selected = settings.accent == accent, enabled = accentEnabled) {
+                        onAccent(accent)
+                    }
                 }
             }
 
@@ -158,10 +179,20 @@ fun AppearanceScreen(
                 OutlinedButton(onClick = {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }) {
-                    Text(stringResource(if (settings.hasBackground) R.string.appearance_background_change else R.string.appearance_background_choose))
+                    Text(
+                        stringResource(
+                            if (settings.hasBackground) {
+                                R.string.appearance_background_change
+                            } else {
+                                R.string.appearance_background_choose
+                            },
+                        ),
+                    )
                 }
                 if (settings.hasBackground) {
-                    TextButton(onClick = onRemoveBackground) { Text(stringResource(R.string.appearance_background_remove)) }
+                    TextButton(onClick = onRemoveBackground) {
+                        Text(stringResource(R.string.appearance_background_remove))
+                    }
                 }
             }
             if (settings.hasBackground) {
@@ -197,7 +228,11 @@ private fun SwitchRow(title: Int, hint: Int, checked: Boolean, onChange: (Boolea
     ) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         Switch(checked = checked, onCheckedChange = null)
     }
