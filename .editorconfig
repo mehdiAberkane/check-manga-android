@@ -1,0 +1,15 @@
+# Mise en forme vérifiée par ktlint (./gradlew spotlessCheck) et lue par Android Studio.
+root = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+max_line_length = 120
+ktlint_code_style = android_studio
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+# Les fonctions @Composable commencent par une majuscule (convention Compose).
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Un fichier peut porter le nom de ce qu'il fait (ImportMerge.kt) plutôt que celui de sa seule classe.
+ktlint_standard_filename = disabled

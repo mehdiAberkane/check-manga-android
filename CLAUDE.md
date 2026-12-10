@@ -41,9 +41,10 @@ Les seuls déplacements permis à l'agent : « À faire » → « En cours » �
 ## Tests et intégration continue
 
 ```bash
-./gradlew lintDebug testDebugUnitTest assembleDebug   # avant de pousser
+./gradlew spotlessCheck lintDebug testDebugUnitTest assembleDebug   # avant de pousser
 ```
 
+- Formatage vérifié par ktlint (Spotless) : `./gradlew spotlessApply` le corrige, les règles sont dans `.editorconfig`.
 - Lint fait échouer la compilation et la CI sur tout avertissement (`warningsAsErrors`). Les seules exceptions, liées à la date (nouvelles versions disponibles), sont dans `app/lint.xml`.
 
 - Versions des plugins et bibliothèques dans `gradle/libs.versions.toml`. Les PR Dependabot `gradle` échouent en CI tant que `verification-metadata.xml` n'est pas régénéré : le faire sur leur branche.

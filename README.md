@@ -145,7 +145,7 @@ en lieu sûr : sans eux, impossible de publier une mise à jour installable par-
 Après une mise à jour de dépendance ou de plugin, régénérer ce fichier :
 
 ```bash
-./gradlew --write-verification-metadata sha256 lintDebug testDebugUnitTest assembleDebug assembleRelease
+./gradlew --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleRelease
 ```
 
 `aapt2` est un artefact propre à chaque système : Gradle n'enregistre que celui de la machine. Ajouter à
@@ -158,11 +158,24 @@ que la compilation locale ne télécharge pas. Pour les enregistrer d'un coup, r
 vide (PowerShell) :
 
 ```powershell
-$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 lintDebug testDebugUnitTest assembleDebug assembleRelease; Remove-Item Env:GRADLE_USER_HOME
+$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleRelease; Remove-Item Env:GRADLE_USER_HOME
 ```
 
 S'il en manque encore, le log de la CI indique « Dependency verification failed » avec le nom des
 fichiers, à ajouter après vérification contre le `.sha1` du dépôt Maven.
+
+## Formatage du code
+
+Le code Kotlin (scripts Gradle compris) est mis en forme par [ktlint](https://pinterest.github.io/ktlint/),
+lancé par le plugin Spotless. Les règles sont dans `.editorconfig` (style Android Studio, 120 caractères).
+La CI échoue sur un code mal formaté ; la première commande le vérifie, la seconde le corrige :
+
+```bash
+./gradlew spotlessCheck
+./gradlew spotlessApply
+```
+
+Les erreurs que `spotlessApply` ne sait pas corriger (ligne trop longue, par exemple) sont à reprendre à la main.
 
 ## Compilation automatique (GitHub Actions)
 
