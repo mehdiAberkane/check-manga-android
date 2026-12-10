@@ -58,7 +58,10 @@ fun UpcomingReleasesScreen(
                 title = { Text(stringResource(R.string.upcoming_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
             )
@@ -123,7 +126,11 @@ private fun ReleaseRow(entry: CalendarEntry, upcoming: Boolean, onClick: () -> U
                         else -> stringResource(R.string.release_published, release.volume, date)
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (upcoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (upcoming) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }

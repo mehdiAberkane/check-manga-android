@@ -1,8 +1,8 @@
 package com.mangareminder.releases
 
 import com.mangareminder.data.suggestSeriesTitle
-import org.json.JSONObject
 import java.time.LocalDate
+import org.json.JSONObject
 
 // --- Séries proposées à l'ajout, sans dépendance Android (testé en unitaire). ---
 

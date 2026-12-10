@@ -61,7 +61,10 @@ fun ShoppingListScreen(
                 title = { Text(stringResource(R.string.shopping_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
                 actions = {
@@ -71,14 +74,22 @@ fun ShoppingListScreen(
                                 val date = formatReleaseDate(release.date)
                                 when {
                                     date == null -> release.volume.toString()
-                                    release.isUpcoming() -> resources.getString(R.string.shopping_new_upcoming, release.volume, date)
+
+                                    release.isUpcoming() -> resources.getString(
+                                        R.string.shopping_new_upcoming,
+                                        release.volume,
+                                        date,
+                                    )
+
                                     else -> resources.getString(R.string.shopping_new_published, release.volume, date)
                                 }
                             }
                             val send = Intent(Intent.ACTION_SEND)
                                 .setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, text)
-                            context.startActivity(Intent.createChooser(send, resources.getString(R.string.shopping_title)))
+                            context.startActivity(
+                                Intent.createChooser(send, resources.getString(R.string.shopping_title)),
+                            )
                         }) {
                             Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share))
                         }
@@ -104,8 +115,11 @@ fun ShoppingListScreen(
             ) {
                 item {
                     Text(
-                        if (available == 0) stringResource(R.string.shopping_only_upcoming)
-                        else pluralStringResource(R.plurals.widget_to_buy, available, available),
+                        if (available == 0) {
+                            stringResource(R.string.shopping_only_upcoming)
+                        } else {
+                            pluralStringResource(R.plurals.widget_to_buy, available, available)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }

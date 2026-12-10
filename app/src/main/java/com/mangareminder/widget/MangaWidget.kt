@@ -9,13 +9,13 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.mangareminder.MainActivity
 import com.mangareminder.R
+import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.releases.MAX_RELEASE_CACHE_BYTES
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.releaseCacheFromJson
-import org.json.JSONException
 import java.io.File
-import com.mangareminder.data.Series
+import org.json.JSONException
 
 /** Widget d'écran d'accueil : tomes à acheter et prochaines sorties des séries surveillées. */
 class MangaWidget : AppWidgetProvider() {
@@ -62,14 +62,20 @@ object MangaWidgetUpdater {
         return RemoteViews(context.packageName, R.layout.widget).apply {
             setTextViewText(
                 R.id.widget_to_buy,
-                if (summary.toBuy == 0) res.getString(R.string.widget_nothing_to_buy)
-                else res.getQuantityString(R.plurals.widget_to_buy, summary.toBuy, summary.toBuy),
+                if (summary.toBuy == 0) {
+                    res.getString(R.string.widget_nothing_to_buy)
+                } else {
+                    res.getQuantityString(R.plurals.widget_to_buy, summary.toBuy, summary.toBuy)
+                },
             )
             setTextViewText(
                 R.id.widget_releases,
-                if (summary.nextReleases.isEmpty()) res.getString(R.string.widget_no_release)
-                else summary.nextReleases.joinToString("\n") { (title, release) ->
-                    res.getString(R.string.widget_release_line, title, release.describe().text(context))
+                if (summary.nextReleases.isEmpty()) {
+                    res.getString(R.string.widget_no_release)
+                } else {
+                    summary.nextReleases.joinToString("\n") { (title, release) ->
+                        res.getString(R.string.widget_release_line, title, release.describe().text(context))
+                    }
                 },
             )
             val open = PendingIntent.getActivity(
@@ -87,6 +93,12 @@ object MangaWidgetUpdater {
 
     private fun readReleases(context: Context): Map<Long, SeriesReleases> = runCatching {
         val file = File(context.filesDir, "releases.json")
-        if (!file.exists() || file.length() > MAX_RELEASE_CACHE_BYTES) emptyMap() else releaseCacheFromJson(file.readText())
+        if (!file.exists() ||
+            file.length() > MAX_RELEASE_CACHE_BYTES
+        ) {
+            emptyMap()
+        } else {
+            releaseCacheFromJson(file.readText())
+        }
     }.getOrDefault(emptyMap())
 }

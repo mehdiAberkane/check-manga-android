@@ -14,7 +14,11 @@ import androidx.compose.ui.platform.LocalContext
 
 /** Couleurs d'une teinte : principale, texte dessus, conteneur, texte dessus, secondaire. */
 private class Palette(
-    val primary: Long, val onPrimary: Long, val container: Long, val onContainer: Long, val secondary: Long,
+    val primary: Long,
+    val onPrimary: Long,
+    val container: Long,
+    val onContainer: Long,
+    val secondary: Long,
 )
 
 private fun lightPalette(accent: Accent) = when (accent) {
@@ -38,17 +42,22 @@ fun accentPreview(accent: Accent): Color = Color(lightPalette(accent).primary)
 
 private fun lightScheme(accent: Accent): ColorScheme = lightPalette(accent).let {
     lightColorScheme(
-        primary = Color(it.primary), onPrimary = Color(it.onPrimary),
-        primaryContainer = Color(it.container), onPrimaryContainer = Color(it.onContainer),
+        primary = Color(it.primary),
+        onPrimary = Color(it.onPrimary),
+        primaryContainer = Color(it.container),
+        onPrimaryContainer = Color(it.onContainer),
         secondary = Color(it.secondary),
-        background = Color(0xFFFFFBFF), surface = Color(0xFFFFFBFF),
+        background = Color(0xFFFFFBFF),
+        surface = Color(0xFFFFFBFF),
     )
 }
 
 private fun darkScheme(accent: Accent): ColorScheme = darkPalette(accent).let {
     darkColorScheme(
-        primary = Color(it.primary), onPrimary = Color(it.onPrimary),
-        primaryContainer = Color(it.container), onPrimaryContainer = Color(it.onContainer),
+        primary = Color(it.primary),
+        onPrimary = Color(it.onPrimary),
+        primaryContainer = Color(it.container),
+        onPrimaryContainer = Color(it.onContainer),
         secondary = Color(it.secondary),
     )
 }
@@ -71,7 +80,9 @@ fun MangaReminderTheme(settings: AppearanceSettings = AppearanceSettings(), cont
     var scheme = when {
         settings.dynamicColor && dynamicColorAvailable ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
         dark -> darkScheme(settings.accent)
+
         else -> lightScheme(settings.accent)
     }
     if (dark && settings.pureBlack) scheme = scheme.pureBlack()

@@ -63,6 +63,7 @@ fun ScanDialog(
                     Text(stringResource(R.string.scan_looking, state.isbn))
                     CircularProgressIndicator()
                 }
+
                 is ScanState.Found -> when (val match = state.match) {
                     is ScanMatch.InCollection -> Text(
                         stringResource(
@@ -72,11 +73,16 @@ fun ScanDialog(
                         ),
                         style = MaterialTheme.typography.titleMedium,
                     )
+
                     is ScanMatch.NewSeries -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.scan_book, match.bookTitle), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.scan_book, match.bookTitle),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         Text(stringResource(R.string.scan_not_in_collection))
                     }
                 }
+
                 is ScanState.Manual -> ManualIsbn(state, onIsbn)
             }
         },
@@ -88,10 +94,12 @@ fun ScanDialog(
                     } else {
                         TextButton(onClick = { onMarkOwned(match) }) { Text(stringResource(R.string.action_bought)) }
                     }
+
                     is ScanMatch.NewSeries -> TextButton(onClick = { onCreateSeries(match) }) {
                         Text(stringResource(R.string.scan_create_series, match.suggestedTitle))
                     }
                 }
+
                 else -> {}
             }
         },

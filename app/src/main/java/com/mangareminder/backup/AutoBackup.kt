@@ -14,15 +14,15 @@ import androidx.work.WorkerParameters
 import com.mangareminder.R
 import com.mangareminder.UiMessage
 import com.mangareminder.data.SeriesRepository
+import java.io.IOException
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONException
-import java.io.IOException
-import java.time.LocalDate
-import java.util.concurrent.TimeUnit
 
 /** État de la sauvegarde automatique, affiché dans le menu. */
 data class BackupStatus(
@@ -111,7 +111,10 @@ object AutoBackup {
             return@withContext true
         }
         try {
-            val folderDoc = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+            val folderDoc = DocumentsContract.buildDocumentUriUsingTree(
+                folder,
+                DocumentsContract.getTreeDocumentId(folder),
+            )
             val children = listChildren(context, folder)
             val name = backupFileName(LocalDate.now())
             val target = children[name]
@@ -155,8 +158,12 @@ object AutoBackup {
 
     /** Fichiers du dossier : nom -> adresse du document. */
     private fun listChildren(context: Context, folder: Uri): Map<String, Uri> {
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        val projection = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            folder,
+            DocumentsContract.getTreeDocumentId(folder),
+        )
+        val projection =
+            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME)
         val result = mutableMapOf<String, Uri>()
         context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
             while (cursor.moveToNext()) {

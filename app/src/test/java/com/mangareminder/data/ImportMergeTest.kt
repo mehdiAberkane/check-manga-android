@@ -9,7 +9,14 @@ class ImportMergeTest {
     @Test
     fun `séries rapprochées par titre, rien n'est retiré`() {
         val current = listOf(
-            Series(5, "L'Attaque des Titans", totalVolumes = 34, ownedVolumes = setOf(1, 2), watched = true, cover = "mine"),
+            Series(
+                5,
+                "L'Attaque des Titans",
+                totalVolumes = 34,
+                ownedVolumes = setOf(1, 2),
+                watched = true,
+                cover = "mine",
+            ),
         )
         val imported = listOf(
             Series(1, "l’attaque des titans", totalVolumes = 30, ownedVolumes = setOf(2, 3), cover = "other"),
@@ -40,7 +47,13 @@ class ImportMergeTest {
         val loan = Loan("Sam")
         val current = listOf(Series(1, "Naruto", ownedVolumes = setOf(1)))
         val imported = listOf(
-            Series(1, "Naruto", ownedVolumes = setOf(1, 2), readVolumes = setOf(1), loans = mapOf(1 to loan, 2 to loan)),
+            Series(
+                1,
+                "Naruto",
+                ownedVolumes = setOf(1, 2),
+                readVolumes = setOf(1),
+                loans = mapOf(1 to loan, 2 to loan),
+            ),
         )
         val series = mergeCollections(current, imported).series.single()
         assertEquals(mapOf(2 to loan), series.loans)

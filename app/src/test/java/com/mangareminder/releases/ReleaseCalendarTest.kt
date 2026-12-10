@@ -1,11 +1,11 @@
 package com.mangareminder.releases
 
 import com.mangareminder.data.Series
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class ReleaseCalendarTest {
 
@@ -21,7 +21,12 @@ class ReleaseCalendarTest {
             Series(2, "Frieren", ownedVolumes = (1..12).toSet(), watched = true),
         )
         val releases = mapOf(
-            1L to SeriesReleases(0, listOf(release(108, "2027-03-01"), release(107, "2026-12-20"), release(106, "2026-11-02")), 0),
+            1L to
+                SeriesReleases(
+                    0,
+                    listOf(release(108, "2027-03-01"), release(107, "2026-12-20"), release(106, "2026-11-02")),
+                    0,
+                ),
             2L to SeriesReleases(0, listOf(release(14, "2026-12-10"), release(13, "2026-12-01"), release(15, null)), 0),
         )
         val calendar = releaseCalendar(series, releases, today)

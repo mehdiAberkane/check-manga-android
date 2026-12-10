@@ -17,7 +17,10 @@ class CoverTest {
     fun `miniature Google Books passée en https sans page cornée`() {
         assertEquals(
             gb,
-            normalizeCoverUrl("http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"),
+            normalizeCoverUrl(
+                "http://books.google.com/books/content?id=abc&printsec=frontcover" +
+                    "&img=1&zoom=1&edge=curl&source=gbs_api",
+            ),
         )
         assertEquals(gb, normalizeCoverUrl(" $gb "))
     }
@@ -83,7 +86,8 @@ class CoverTest {
     fun `couverture conservée dans le cache des sorties, refusée si invalide`() {
         val data = mapOf(1L to SeriesReleases(0, listOf(Release(1, "T1", null, "s", null, cover = gb)), 0))
         assertEquals(gb, releaseCacheFromJson(releaseCacheToJson(data)).getValue(1).releases.single().cover)
-        val bad = """{"1": {"checkedAt": 0, "releases": [{"volume": 1, "title": "t", "source": "s", "cover": "https://evil.example/x"}]}}"""
+        val bad =
+            """{"1": {"checkedAt": 0, "releases": [{"volume": 1, "title": "t", "source": "s", "cover": "https://evil.example/x"}]}}"""
         assertNull(releaseCacheFromJson(bad).getValue(1).releases.single().cover)
     }
 
@@ -104,8 +108,16 @@ class CoverTest {
         val releases = mapOf(2L to SeriesReleases(0, listOf(Release(4, "Bleach 4", null, "s", null, cover = found)), 0))
         val used = usedCoverUrls(series, releases)
         assertEquals(setOf(chosen, found), used)
-        val files = listOf(coverCacheName(chosen), coverCacheName(found), coverCacheName(forgotten), "${coverCacheName(chosen)}.tmp")
-        assertEquals(listOf(coverCacheName(forgotten), "${coverCacheName(chosen)}.tmp"), coverFilesToDelete(files, used))
+        val files = listOf(
+            coverCacheName(chosen),
+            coverCacheName(found),
+            coverCacheName(forgotten),
+            "${coverCacheName(chosen)}.tmp",
+        )
+        assertEquals(
+            listOf(coverCacheName(forgotten), "${coverCacheName(chosen)}.tmp"),
+            coverFilesToDelete(files, used),
+        )
         assertEquals(files, coverFilesToDelete(files, emptySet()))
     }
 }

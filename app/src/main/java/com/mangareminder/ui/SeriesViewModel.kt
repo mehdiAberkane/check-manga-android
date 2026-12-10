@@ -1,56 +1,56 @@
 package com.mangareminder.ui
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import com.mangareminder.AppCollection
+import com.mangareminder.R
 import com.mangareminder.backup.AutoBackup
 import com.mangareminder.backup.BackupStatus
-import com.mangareminder.data.Series
-import com.mangareminder.data.SeriesRepository
-import androidx.lifecycle.viewModelScope
-import com.mangareminder.releases.GoogleBooksSource
-import com.mangareminder.releases.SeriesSuggestion
-import com.mangareminder.releases.Release
-import com.mangareminder.releases.ReleaseScheduler
-import com.mangareminder.releases.coverChoices
-import com.mangareminder.releases.ReleaseStore
-import com.mangareminder.releases.SeriesReleases
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.time.LocalDate
-import java.io.IOException
-import java.io.InputStream
-import android.content.Context
-import androidx.core.content.edit
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
-import com.mangareminder.data.enumOrDefault
-import androidx.annotation.StringRes
-import com.mangareminder.R
 import com.mangareminder.data.ScanMatch
+import com.mangareminder.data.Series
+import com.mangareminder.data.SeriesRepository
+import com.mangareminder.data.UndoAction
+import com.mangareminder.data.enumOrDefault
 import com.mangareminder.data.matchScannedBook
 import com.mangareminder.data.normalizeIsbn
 import com.mangareminder.data.parseIsbnLookup
+import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.GOOGLE_BOOKS_HOSTS
 import com.mangareminder.releases.GoogleBooksKeyStore
+import com.mangareminder.releases.GoogleBooksSource
+import com.mangareminder.releases.Http
 import com.mangareminder.releases.KeyTestResult
+import com.mangareminder.releases.Release
+import com.mangareminder.releases.ReleaseScheduler
+import com.mangareminder.releases.ReleaseStore
+import com.mangareminder.releases.SeriesReleases
+import com.mangareminder.releases.SeriesSuggestion
+import com.mangareminder.releases.coverChoices
+import com.mangareminder.releases.googleBooksUrl
 import com.mangareminder.releases.maskApiKey
 import com.mangareminder.releases.normalizeApiKey
-import com.mangareminder.releases.googleBooksUrl
-import com.mangareminder.releases.Http
-import com.mangareminder.data.UndoAction
-import com.mangareminder.AppCollection
-import androidx.work.WorkInfo
-import androidx.work.WorkManager
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import com.mangareminder.releases.CheckError
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     /**
@@ -63,6 +63,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     val loaded: StateFlow<Boolean> = store.loaded
 
     val series: StateFlow<List<Series>> = store.series
+
     /** series.json illisible : rien n'est enregistré tant que l'utilisateur n'a pas choisi. */
     val collectionUnreadable: StateFlow<Boolean> = store.unreadable
     val saveFailed: StateFlow<Boolean> = store.saveFailed
@@ -83,6 +84,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val _apiKeyMask = MutableStateFlow<String?>(null)
+
     /** Fin de la clé d'API Google Books enregistrée (« …a1B2 »), ou null : requêtes anonymes. */
     val apiKeyMask: StateFlow<String?> = _apiKeyMask.asStateFlow()
 
@@ -106,6 +108,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Dernières sorties trouvées, par id de série. */
     val releases: StateFlow<Map<Long, SeriesReleases>> = ReleaseStore.data
+
     /**
      * Vérification en cours, ou demandée et pas encore lancée (attente du réseau). Une tâche en
      * attente d'un nouvel essai ne compte pas : le bouton « Vérifier maintenant » resterait grisé.
@@ -134,6 +137,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val _coverSearch = MutableStateFlow<CoverSearch?>(null)
+
     /** Recherche de couvertures en cours ou terminée, pour le choix de la couverture d'une série. */
     val coverSearch: StateFlow<CoverSearch?> = _coverSearch.asStateFlow()
 
@@ -150,8 +154,11 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
             _coverSearch.value = found.fold(
                 onSuccess = { CoverSearch.Results(coverChoices(it + cached)) },
                 onFailure = {
-                    if (coverChoices(cached).isEmpty()) CoverSearch.Failed
-                    else CoverSearch.Results(coverChoices(cached), partial = true)
+                    if (coverChoices(cached).isEmpty()) {
+                        CoverSearch.Failed
+                    } else {
+                        CoverSearch.Results(coverChoices(cached), partial = true)
+                    }
                 },
             )
         }
@@ -197,6 +204,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     fun backupNow() = store.afterSave { AutoBackup.backupNow(getApplication<Application>()) }
 
     private val _scan = MutableStateFlow<ScanState?>(null)
+
     /** Tome scanné : recherche en cours, résultat, ou saisie manuelle de l'ISBN. */
     val scan: StateFlow<ScanState?> = _scan.asStateFlow()
 
@@ -223,8 +231,11 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
             if (_scan.value != ScanState.Looking(isbn)) return@launch
             _scan.value = title.fold(
                 onSuccess = { found ->
-                    if (found == null) ScanState.Manual(isbn, R.string.scan_not_found)
-                    else ScanState.Found(isbn, matchScannedBook(series.value, found))
+                    if (found == null) {
+                        ScanState.Manual(isbn, R.string.scan_not_found)
+                    } else {
+                        ScanState.Found(isbn, matchScannedBook(series.value, found))
+                    }
                 },
                 onFailure = { ScanState.Manual(isbn, R.string.scan_lookup_failed) },
             )
@@ -354,11 +365,11 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     private fun syncScheduler() {
         store.afterSave { ReleaseScheduler.sync(getApplication<Application>(), store.anyWatched) }
     }
-
 }
 
 sealed interface CoverSearch {
     data object Loading : CoverSearch
+
     /** partial : Google Books n'a pas répondu, seules les couvertures déjà connues sont proposées. */
     data class Results(val choices: List<Release>, val partial: Boolean = false) : CoverSearch
     data object Failed : CoverSearch
@@ -367,6 +378,7 @@ sealed interface CoverSearch {
 sealed interface ScanState {
     data class Looking(val isbn: String) : ScanState
     data class Found(val isbn: String, val match: ScanMatch) : ScanState
+
     /** Saisie au clavier, avec le code déjà lu et la raison (introuvable, réseau…) s'il y en a une. */
     data class Manual(val isbn: String? = null, @param:StringRes val message: Int? = null) : ScanState
 }

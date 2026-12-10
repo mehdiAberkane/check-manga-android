@@ -10,7 +10,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -23,18 +25,16 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.mangareminder.MainActivity
 import com.mangareminder.R
-import com.mangareminder.data.Series
 import com.mangareminder.data.LoadResult
+import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.widget.MangaWidgetUpdater
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.json.JSONException
 import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
-import android.provider.Settings
-import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONException
 
 /** Cherche les nouveaux tomes des séries surveillées et notifie les nouveautés. */
 class ReleaseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -126,42 +126,69 @@ object ReleaseNotifier {
     private const val CHANNEL = "releases"
 
     /** Permission accordée (Android 13+) et notifications de l'app non désactivées dans les réglages. */
-    fun canNotify(context: Context): Boolean =
-        (
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-            ) && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    fun canNotify(context: Context): Boolean = (
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     /** Réglages des notifications de l'app (Android 8+). */
     fun settingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
     @SuppressLint("MissingPermission") // Vérifiée par canNotify().
-    fun notify(context: Context, news: List<Pair<Series, Release>>, reminders: List<Pair<Series, Release>> = emptyList()) {
+    fun notify(
+        context: Context,
+        news: List<Pair<Series, Release>>,
+        reminders: List<Pair<Series, Release>> = emptyList(),
+    ) {
         if ((news.isEmpty() && reminders.isEmpty()) || !canNotify(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, context.getString(R.string.channel_releases), NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(
+                CHANNEL,
+                context.getString(R.string.channel_releases),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
         )
         news.forEach { (series, release) ->
             val id = series.id.hashCode()
             manager.notify(
                 id,
-                build(context, id, series, release, context.getString(R.string.notif_new_volume, series.title), release.describe().text(context)),
+                build(
+                    context,
+                    id,
+                    series,
+                    release,
+                    context.getString(R.string.notif_new_volume, series.title),
+                    release.describe().text(context),
+                ),
             )
         }
         // Rappel du jour de sortie : identifiant distinct, il ne remplace pas une annonce encore affichée.
         reminders.forEach { (series, release) ->
             val today = LocalDate.now().toString()
-            val text = if (release.date == today) context.getString(R.string.notif_out_today, release.volume)
-            else context.getString(R.string.notif_out_since, release.volume, formatReleaseDate(release.date))
+            val text = if (release.date == today) {
+                context.getString(R.string.notif_out_today, release.volume)
+            } else {
+                context.getString(R.string.notif_out_since, release.volume, formatReleaseDate(release.date))
+            }
             val id = series.id.hashCode() xor REMINDER_ID
-            manager.notify(id, build(context, id, series, release, context.getString(R.string.notif_volume_out, series.title), text))
+            manager.notify(
+                id,
+                build(context, id, series, release, context.getString(R.string.notif_volume_out, series.title), text),
+            )
         }
     }
 
-    private fun build(context: Context, id: Int, series: Series, release: Release, title: String, text: String): Notification {
+    private fun build(
+        context: Context,
+        id: Int,
+        series: Series,
+        release: Release,
+        title: String,
+        text: String,
+    ): Notification {
         // Un appui ouvre la fiche de la série : un code de requête par série, sinon Android
         // réutiliserait la même intention (et le même extra) pour toutes les notifications.
         val openSeries = PendingIntent.getActivity(
@@ -177,7 +204,11 @@ object ReleaseNotifier {
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(openSeries)
-            .addAction(0, context.getString(R.string.action_got_it), OwnedVolumeReceiver.intent(context, id, series.id, release.volume))
+            .addAction(
+                0,
+                context.getString(R.string.action_got_it),
+                OwnedVolumeReceiver.intent(context, id, series.id, release.volume),
+            )
             .setAutoCancel(true)
             .build()
     }

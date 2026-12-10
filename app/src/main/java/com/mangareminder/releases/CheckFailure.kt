@@ -10,8 +10,10 @@ class HttpStatusException(val code: Int) : IOException("HTTP $code")
 enum class CheckFailure {
     /** HTTP 429 : quota anonyme de Google Books épuisé. Ne se résout pas en quelques secondes. */
     QUOTA,
+
     /** Pas de réseau, délai dépassé, erreur serveur : un nouvel essai peut réussir. */
     NETWORK,
+
     /** Réponse illisible. */
     INVALID,
 }
@@ -31,11 +33,10 @@ const val MAX_CHECK_RETRIES = 2
  * [MAX_CHECK_RETRIES] fois. Jamais sur un quota épuisé : réessayer à quelques secondes d'écart
  * ne sert à rien et bloquait « Vérifier maintenant ».
  */
-fun shouldRetry(failures: List<CheckFailure>, checked: Int, attempt: Int): Boolean =
-    checked > 0 &&
-        failures.size == checked &&
-        failures.all { it == CheckFailure.NETWORK } &&
-        attempt < MAX_CHECK_RETRIES
+fun shouldRetry(failures: List<CheckFailure>, checked: Int, attempt: Int): Boolean = checked > 0 &&
+    failures.size == checked &&
+    failures.all { it == CheckFailure.NETWORK } &&
+    attempt < MAX_CHECK_RETRIES
 
 /** Dernier échec, gardé avec sa date pour être affiché même après un redémarrage. */
 data class CheckError(val failure: CheckFailure, val failedSeries: Int, val at: Long)

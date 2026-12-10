@@ -1,27 +1,18 @@
 package com.mangareminder.ui
 
-import com.mangareminder.data.Series
-import com.mangareminder.data.mergeCollections
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import com.mangareminder.releases.SeriesSuggestion
-import kotlinx.coroutines.launch
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -29,18 +20,27 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.mangareminder.R
 import com.mangareminder.data.MAX_VOLUME
+import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.formatVolumes
+import com.mangareminder.data.mergeCollections
 import com.mangareminder.data.parseVolumes
-import androidx.compose.ui.res.stringResource
-import com.mangareminder.R
-import androidx.compose.ui.res.pluralStringResource
+import com.mangareminder.releases.SeriesSuggestion
+import kotlinx.coroutines.launch
 
 @Composable
 private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (SeriesSuggestion) -> Unit) {
@@ -60,12 +60,18 @@ private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (Seri
                 modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onPick(suggestion) },
             ) {
                 val coverModifier = Modifier.width(40.dp).aspectRatio(2f / 3f)
-                if (suggestion.cover != null) CoverImage(suggestion.cover, null, coverModifier)
-                else Spacer(coverModifier)
+                if (suggestion.cover != null) {
+                    CoverImage(suggestion.cover, null, coverModifier)
+                } else {
+                    Spacer(coverModifier)
+                }
                 Column {
                     Text(suggestion.title, style = MaterialTheme.typography.bodyLarge)
                     suggestion.lastVolume?.let {
-                        Text(stringResource(R.string.suggest_last_volume, it), style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            stringResource(R.string.suggest_last_volume, it),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 }
             }
@@ -170,9 +176,16 @@ fun AddVolumesDialog(onDismiss: () -> Unit, onConfirm: (Set<Int>) -> Unit) {
                 supportingText = {
                     when {
                         input.isBlank() -> Text(stringResource(R.string.volumes_hint))
+
                         parsed == null -> Text(stringResource(R.string.volumes_invalid))
+
                         else -> Text(
-                            pluralStringResource(R.plurals.volumes_preview, parsed.size, parsed.size, formatVolumes(parsed)),
+                            pluralStringResource(
+                                R.plurals.volumes_preview,
+                                parsed.size,
+                                parsed.size,
+                                formatVolumes(parsed),
+                            ),
                             maxLines = 2,
                         )
                     }
@@ -183,7 +196,9 @@ fun AddVolumesDialog(onDismiss: () -> Unit, onConfirm: (Set<Int>) -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = { parsed?.let(onConfirm) }, enabled = parsed != null) { Text(stringResource(R.string.action_add)) }
+            TextButton(onClick = {
+                parsed?.let(onConfirm)
+            }, enabled = parsed != null) { Text(stringResource(R.string.action_add)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
@@ -212,13 +227,16 @@ fun ImportDialog(
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    if (merge.changesNothing) stringResource(R.string.import_merge_nothing)
-                    else stringResource(
-                        R.string.import_merge,
-                        pluralStringResource(R.plurals.merge_added, merge.added, merge.added),
-                        pluralStringResource(R.plurals.merge_completed, merge.completed, merge.completed),
-                        pluralStringResource(R.plurals.merge_volumes, merge.volumesAdded, merge.volumesAdded),
-                    ),
+                    if (merge.changesNothing) {
+                        stringResource(R.string.import_merge_nothing)
+                    } else {
+                        stringResource(
+                            R.string.import_merge,
+                            pluralStringResource(R.plurals.merge_added, merge.added, merge.added),
+                            pluralStringResource(R.plurals.merge_completed, merge.completed, merge.completed),
+                            pluralStringResource(R.plurals.merge_volumes, merge.volumesAdded, merge.volumesAdded),
+                        )
+                    },
                 )
                 if (merge.skipped > 0) {
                     Text(

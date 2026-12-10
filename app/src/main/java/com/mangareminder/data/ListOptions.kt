@@ -19,17 +19,24 @@ fun applyListOptions(
 ): List<Series> {
     val filtered = when (filter) {
         ListFilter.ALL -> series
+
         // Une série en cours sans trou n'est ni complète ni incomplète : elle n'a pas de manquant connu.
         ListFilter.INCOMPLETE -> series.filter { it.missingVolumes.isNotEmpty() }
+
         ListFilter.COMPLETE -> series.filter { it.isComplete }
+
         ListFilter.WATCHED -> series.filter { it.watched }
+
         ListFilter.NEW_RELEASE -> series.filter { it.watched && hasNewRelease(it) }
+
         ListFilter.LENT -> series.filter { it.loans.isNotEmpty() }
     }
     return when (sort) {
         ListSort.TITLE -> filtered
+
         // L'id est l'heure de création (ms) : les plus récentes d'abord.
         ListSort.ADDED -> filtered.sortedByDescending { it.id }
+
         ListSort.MISSING -> filtered.sortedByDescending { it.missingVolumes.size }
     }
 }

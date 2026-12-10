@@ -90,10 +90,29 @@ class SeriesTest {
 
     @Test
     fun `tri alphabétique français`() {
-        val titles = listOf("Zelda", "Été indien", "ébauche", "Akira", "L’Attaque des Titans", "Eden", "Fruits Basket", "l'arbre")
+        val titles =
+            listOf(
+                "Zelda",
+                "Été indien",
+                "ébauche",
+                "Akira",
+                "L’Attaque des Titans",
+                "Eden",
+                "Fruits Basket",
+                "l'arbre",
+            )
         val sorted = titles.mapIndexed { i, t -> Series(i.toLong(), t) }.sortedWith(seriesOrder()).map { it.title }
         assertEquals(
-            listOf("Akira", "ébauche", "Eden", "Été indien", "Fruits Basket", "l'arbre", "L’Attaque des Titans", "Zelda"),
+            listOf(
+                "Akira",
+                "ébauche",
+                "Eden",
+                "Été indien",
+                "Fruits Basket",
+                "l'arbre",
+                "L’Attaque des Titans",
+                "Zelda",
+            ),
             sorted,
         )
     }

@@ -3,9 +3,9 @@ package com.mangareminder.data
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.formatReleaseDate
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 class ShoppingListTest {
 

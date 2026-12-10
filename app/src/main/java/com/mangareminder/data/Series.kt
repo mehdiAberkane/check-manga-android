@@ -87,12 +87,14 @@ fun parseVolumes(input: String): Set<Int>? {
         val bounds = part.split('-')
         when (bounds.size) {
             1 -> result += bounds[0].toIntOrNull()?.takeIf { it in 1..MAX_VOLUME } ?: return null
+
             2 -> {
                 val from = bounds[0].toIntOrNull() ?: return null
                 val to = bounds[1].toIntOrNull() ?: return null
                 if (from < 1 || to < from || to > MAX_VOLUME) return null
                 result += from..to
             }
+
             else -> return null
         }
     }
@@ -123,14 +125,13 @@ fun loanDate(raw: String?): String? = raw?.takeIf { it.matches(LOAN_DATE) }
  * typographique ’) remplacée par une espace. Les lettres de tous les alphabets sont gardées.
  * "L’Attaque des Titans" -> "l attaque des titans", "Dédé" -> "dede".
  */
-fun searchKey(text: String): String =
-    Normalizer.normalize(
-        Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, ""),
-        Normalizer.Form.NFC,
-    )
-        .lowercase(Locale.ROOT)
-        .replace(NOT_LETTER_OR_DIGIT, " ")
-        .trim()
+fun searchKey(text: String): String = Normalizer.normalize(
+    Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, ""),
+    Normalizer.Form.NFC,
+)
+    .lowercase(Locale.ROOT)
+    .replace(NOT_LETTER_OR_DIGIT, " ")
+    .trim()
 
 /** Vrai si le titre contient la recherche, sans tenir compte des accents, de la casse ni de la ponctuation. */
 fun matchesSearch(title: String, query: String): Boolean = searchKey(title).contains(searchKey(query))

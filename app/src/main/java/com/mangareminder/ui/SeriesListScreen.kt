@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -21,7 +24,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,11 +37,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,37 +53,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.mangareminder.data.Series
-import com.mangareminder.data.formatVolumes
-import com.mangareminder.releases.SeriesSuggestion
-import com.mangareminder.releases.Release
-import com.mangareminder.releases.SeriesReleases
-import kotlinx.coroutines.launch
-import java.time.LocalDate
-import androidx.compose.ui.res.stringResource
 import com.mangareminder.R
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.platform.LocalResources
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import com.mangareminder.releases.autoCover
 import com.mangareminder.backup.BackupStatus
-import com.mangareminder.data.searchResults
-import com.mangareminder.data.volumeAnswers
-import com.mangareminder.data.VolumeAnswer
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Button
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
-import com.mangareminder.data.applyListOptions
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
+import com.mangareminder.data.Series
 import com.mangareminder.data.UndoAction
+import com.mangareminder.data.VolumeAnswer
+import com.mangareminder.data.applyListOptions
+import com.mangareminder.data.formatVolumes
+import com.mangareminder.data.searchResults
+import com.mangareminder.data.volumeAnswers
+import com.mangareminder.releases.Release
+import com.mangareminder.releases.SeriesReleases
+import com.mangareminder.releases.SeriesSuggestion
+import com.mangareminder.releases.autoCover
+import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 @Composable
 fun SeriesListScreen(
@@ -144,13 +144,19 @@ fun SeriesListScreen(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
-        if (uri != null) scope.launch {
-            snackbar.showSnackbar(resources.getString(if (onExport(uri)) R.string.export_done else R.string.export_failed))
+        if (uri != null) {
+            scope.launch {
+                snackbar.showSnackbar(
+                    resources.getString(if (onExport(uri)) R.string.export_done else R.string.export_failed),
+                )
+            }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            if (!onReadBackup(uri)) snackbar.showSnackbar(resources.getString(R.string.import_invalid))
+        if (uri != null) {
+            scope.launch {
+                if (!onReadBackup(uri)) snackbar.showSnackbar(resources.getString(R.string.import_invalid))
+            }
         }
     }
 
@@ -224,12 +230,22 @@ fun SeriesListScreen(
                                 Column {
                                     Text(stringResource(R.string.menu_auto_backup))
                                     Text(
-                                        if (backupStatus.folder == null) stringResource(R.string.backup_menu_off)
-                                        else if (backupStatus.lastSuccess == 0L) stringResource(R.string.backup_never)
-                                        else stringResource(R.string.backup_menu_last, formatDateTime(backupStatus.lastSuccess)),
+                                        if (backupStatus.folder == null) {
+                                            stringResource(R.string.backup_menu_off)
+                                        } else if (backupStatus.lastSuccess == 0L) {
+                                            stringResource(R.string.backup_never)
+                                        } else {
+                                            stringResource(
+                                                R.string.backup_menu_last,
+                                                formatDateTime(backupStatus.lastSuccess),
+                                            )
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = if (backupStatus.lastError != null) MaterialTheme.colorScheme.error
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (backupStatus.lastError != null) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                     )
                                 }
                             },
@@ -301,10 +317,15 @@ fun SeriesListScreen(
             }
             when {
                 series.isEmpty() -> EmptyState(stringResource(R.string.empty_collection))
+
                 filtered.isEmpty() && answers.isEmpty() -> EmptyState(
-                    if (query.isBlank()) stringResource(R.string.no_match_filter)
-                    else stringResource(R.string.no_match, query.trim()),
+                    if (query.isBlank()) {
+                        stringResource(R.string.no_match_filter)
+                    } else {
+                        stringResource(R.string.no_match, query.trim())
+                    },
                 )
+
                 else -> LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -314,7 +335,9 @@ fun SeriesListScreen(
                     }
                     items(filtered, key = { it.id }) { s ->
                         val newRelease = if (s.watched) releases[s.id]?.newRelease(s.lastKnownVolume) else null
-                        SeriesCard(s, newRelease, cover = s.cover ?: releases[s.id].autoCover(), onClick = { onOpen(s.id) })
+                        SeriesCard(s, newRelease, cover = s.cover ?: releases[s.id].autoCover(), onClick = {
+                            onOpen(s.id)
+                        })
                     }
                 }
             }
@@ -369,8 +392,11 @@ private fun VolumeAnswerCard(answer: VolumeAnswer, onMarkOwned: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (owned) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.errorContainer,
+            containerColor = if (owned) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.errorContainer
+            },
         ),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -382,8 +408,11 @@ private fun VolumeAnswerCard(answer: VolumeAnswer, onMarkOwned: () -> Unit) {
                         answer.volume,
                     ),
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (owned) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onErrorContainer,
+                    color = if (owned) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    },
                 )
                 val total = answer.series.totalVolumes
                 if (!owned && answer.beyondTotal && total != null) {

@@ -29,7 +29,10 @@ class ListOptionsTest {
     fun `tris`() {
         assertEquals(listOf("B trous", "C en cours", "A complète", "D prêtée"), titles(ListFilter.ALL, ListSort.ADDED))
         // B : 9 manquants, D : 1 ; A et C : 0, dans l'ordre des titres.
-        assertEquals(listOf("B trous", "D prêtée", "A complète", "C en cours"), titles(ListFilter.ALL, ListSort.MISSING))
+        assertEquals(
+            listOf("B trous", "D prêtée", "A complète", "C en cours"),
+            titles(ListFilter.ALL, ListSort.MISSING),
+        )
     }
 
     @Test

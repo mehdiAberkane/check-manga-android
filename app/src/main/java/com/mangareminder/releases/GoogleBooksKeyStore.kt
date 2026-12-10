@@ -24,6 +24,7 @@ object GoogleBooksKeyStore {
     private const val GCM_TAG_BITS = 128
 
     @Volatile private var loaded = false
+
     @Volatile private var cached: String? = null
 
     /** Clé à joindre aux requêtes, ou null (requêtes anonymes). Appeler [init] avant. */

@@ -20,7 +20,13 @@ class ReleaseCacheTest {
     @Test
     fun `aller-retour sans perte`() {
         val data = mapOf(
-            42L to SeriesReleases(1_700_000_000_000, listOf(release(12), release(11, date = null, link = null)), 11, remindedMax = 10),
+            42L to
+                SeriesReleases(
+                    1_700_000_000_000,
+                    listOf(release(12), release(11, date = null, link = null)),
+                    11,
+                    remindedMax = 10,
+                ),
         )
         assertEquals(data, releaseCacheFromJson(releaseCacheToJson(data)))
     }

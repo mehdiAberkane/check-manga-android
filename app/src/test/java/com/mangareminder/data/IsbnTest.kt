@@ -46,12 +46,18 @@ class IsbnTest {
         assertFalse(match.owned)
         assertTrue((matchScannedBook(listOf(onePiece), "ONE PIECE T44") as ScanMatch.InCollection).owned)
         // Le titre de série le plus précis l'emporte.
-        assertEquals(shippuden, (matchScannedBook(listOf(naruto, shippuden), "Naruto Shippuden Vol. 2") as ScanMatch.InCollection).series)
+        assertEquals(
+            shippuden,
+            (matchScannedBook(listOf(naruto, shippuden), "Naruto Shippuden Vol. 2") as ScanMatch.InCollection).series,
+        )
     }
 
     @Test
     fun `série inconnue, titre proposé sans le numéro du tome`() {
-        assertEquals(ScanMatch.NewSeries("Frieren - Tome 3", "Frieren", 3), matchScannedBook(emptyList(), "Frieren - Tome 3"))
+        assertEquals(
+            ScanMatch.NewSeries("Frieren - Tome 3", "Frieren", 3),
+            matchScannedBook(emptyList(), "Frieren - Tome 3"),
+        )
         assertEquals("Blue Lock", suggestSeriesTitle("Blue Lock T12"))
         assertEquals("Dandadan", suggestSeriesTitle("Dandadan 22"))
         assertEquals("L'Attaque des Titans", suggestSeriesTitle("L'Attaque des Titans, vol. 34"))

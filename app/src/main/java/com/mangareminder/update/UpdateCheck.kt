@@ -3,9 +3,9 @@ package com.mangareminder.update
 import androidx.annotation.StringRes
 import com.mangareminder.R
 import com.mangareminder.UiMessage
+import java.net.URI
 import org.json.JSONException
 import org.json.JSONObject
-import java.net.URI
 
 /** Dépôt public dont les releases taguées `vX.Y` sont les versions de l'app. */
 const val UPDATE_REPO = "mehdiAberkane/check-manga-android"
@@ -78,7 +78,9 @@ fun parseLatestRelease(json: String): LatestRelease {
                 url = url,
                 size = asset.optLong("size", -1),
                 // GitHub calcule l'empreinte de chaque fichier ("sha256:<hex>") : second avis sur version.json.
-                sha256 = asset.optString("digest").removePrefix("sha256:").lowercase().takeIf { it.matches(SHA256_HEX) },
+                sha256 = asset.optString("digest").removePrefix("sha256:").lowercase().takeIf {
+                    it.matches(SHA256_HEX)
+                },
             )
         }
         return LatestRelease(tag, notes, assets)

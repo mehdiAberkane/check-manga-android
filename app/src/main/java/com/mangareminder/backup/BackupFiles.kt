@@ -17,21 +17,19 @@ fun backupFileName(day: LocalDate): String = "manga-reminder-$day.json"
  * Seuls les fichiers nommés exactement comme une sauvegarde automatique sont concernés :
  * le reste du dossier (autres fichiers, exports manuels) n'est jamais touché.
  */
-fun backupsToDelete(names: Collection<String>, keep: Int = KEPT_BACKUPS): List<String> =
-    names.mapNotNull { name ->
-        BACKUP_NAME.matchEntire(name)?.let { match ->
-            runCatching { LocalDate.parse(match.groupValues[1]) }.getOrNull()?.let { name to it }
-        }
+fun backupsToDelete(names: Collection<String>, keep: Int = KEPT_BACKUPS): List<String> = names.mapNotNull { name ->
+    BACKUP_NAME.matchEntire(name)?.let { match ->
+        runCatching { LocalDate.parse(match.groupValues[1]) }.getOrNull()?.let { name to it }
     }
-        .distinctBy { it.first }
-        .sortedByDescending { it.second }
-        .drop(keep)
-        .map { it.first }
+}
+    .distinctBy { it.first }
+    .sortedByDescending { it.second }
+    .drop(keep)
+    .map { it.first }
 
 /** Sauvegarde automatique la plus récente du dossier, ou null s'il n'y en a pas. */
-fun latestBackupName(names: Collection<String>): String? =
-    names.mapNotNull { name ->
-        BACKUP_NAME.matchEntire(name)?.let { match ->
-            runCatching { LocalDate.parse(match.groupValues[1]) }.getOrNull()?.let { name to it }
-        }
-    }.maxByOrNull { it.second }?.first
+fun latestBackupName(names: Collection<String>): String? = names.mapNotNull { name ->
+    BACKUP_NAME.matchEntire(name)?.let { match ->
+        runCatching { LocalDate.parse(match.groupValues[1]) }.getOrNull()?.let { name to it }
+    }
+}.maxByOrNull { it.second }?.first

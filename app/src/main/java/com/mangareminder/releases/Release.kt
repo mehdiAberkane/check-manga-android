@@ -1,8 +1,8 @@
 package com.mangareminder.releases
 
 import com.mangareminder.R
-import com.mangareminder.data.Series
 import com.mangareminder.UiMessage
+import com.mangareminder.data.Series
 import java.text.Normalizer
 import java.time.LocalDate
 
@@ -24,8 +24,11 @@ data class Release(
     /** « Tome 12 · paru le 05/12/2026 », résolu à l'affichage (strings.xml). */
     fun describe(today: LocalDate = LocalDate.now()): UiMessage {
         val formatted = formatReleaseDate(date) ?: return UiMessage(R.string.release_volume, volume)
-        return if (isUpcoming(today)) UiMessage(R.string.release_upcoming, volume, formatted)
-        else UiMessage(R.string.release_published, volume, formatted)
+        return if (isUpcoming(today)) {
+            UiMessage(R.string.release_upcoming, volume, formatted)
+        } else {
+            UiMessage(R.string.release_published, volume, formatted)
+        }
     }
 }
 
@@ -102,12 +105,11 @@ data class SeriesReleases(
 // --- Analyse des titres, sans dépendance Android (testée en unitaire). ---
 
 /** Minuscules, sans accents ni ponctuation : "Édition T.12" -> "edition t 12". */
-fun normalizeTitle(text: String): String =
-    Normalizer.normalize(text, Normalizer.Form.NFD)
-        .replace(Regex("\\p{Mn}+"), "")
-        .lowercase()
-        .replace(Regex("[^a-z0-9]+"), " ")
-        .trim()
+fun normalizeTitle(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFD)
+    .replace(Regex("\\p{Mn}+"), "")
+    .lowercase()
+    .replace(Regex("[^a-z0-9]+"), " ")
+    .trim()
 
 /**
  * Mots acceptés entre le titre de la série et le numéro du tome : ils ne changent ni la série ni
@@ -121,6 +123,7 @@ private val NEUTRAL_WORDS = setOf(
 )
 
 private val NUMBER = Regex("^(\\d{1,3})$")
+
 // « t12 », « vol3 », « n4 » : préfixe collé au numéro après normalisation.
 private val PREFIXED_NUMBER = Regex("^(?:t|tome|vol|volume|n|no)(\\d{1,3})$")
 
@@ -170,12 +173,11 @@ fun formatReleaseDate(date: String?): String? {
  * Garde un tome par numéro, en préférant la date la plus précise puis la plus ancienne (une
  * réédition ne remplace pas la sortie d'origine), avec une couverture si l'un des livres en a une.
  */
-fun mergeReleases(releases: List<Release>): List<Release> =
-    releases.groupBy { it.volume }
-        .map { (_, sameVolume) ->
-            val best = sameVolume.maxWith(
-                compareBy<Release> { it.date?.length ?: 0 }.thenByDescending { it.date.orEmpty() },
-            )
-            best.copy(cover = best.cover ?: sameVolume.firstNotNullOfOrNull { it.cover })
-        }
-        .sortedByDescending { it.volume }
+fun mergeReleases(releases: List<Release>): List<Release> = releases.groupBy { it.volume }
+    .map { (_, sameVolume) ->
+        val best = sameVolume.maxWith(
+            compareBy<Release> { it.date?.length ?: 0 }.thenByDescending { it.date.orEmpty() },
+        )
+        best.copy(cover = best.cover ?: sameVolume.firstNotNullOfOrNull { it.cover })
+    }
+    .sortedByDescending { it.volume }

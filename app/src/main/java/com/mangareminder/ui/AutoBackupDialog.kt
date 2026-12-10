@@ -43,17 +43,29 @@ fun AutoBackupDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(pluralStringResource(R.plurals.backup_intro, KEPT_BACKUPS, KEPT_BACKUPS))
                 if (status.folder != null) {
-                    Text(stringResource(R.string.backup_folder, status.folderName.orEmpty()), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        if (status.lastSuccess == 0L) stringResource(R.string.backup_never)
-                        else stringResource(R.string.backup_last, formatDateTime(status.lastSuccess)),
+                        stringResource(R.string.backup_folder, status.folderName.orEmpty()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        if (status.lastSuccess == 0L) {
+                            stringResource(R.string.backup_never)
+                        } else {
+                            stringResource(R.string.backup_last, formatDateTime(status.lastSuccess))
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     status.lastError?.let {
-                        Text(it.text(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        Text(
+                            it.text(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                     OutlinedButton(onClick = onBackupNow) { Text(stringResource(R.string.backup_now)) }
-                    TextButton(onClick = { folderPicker.launch(null) }) { Text(stringResource(R.string.backup_change_folder)) }
+                    TextButton(onClick = {
+                        folderPicker.launch(null)
+                    }) { Text(stringResource(R.string.backup_change_folder)) }
                     TextButton(onClick = onDisable) {
                         Text(stringResource(R.string.backup_disable), color = MaterialTheme.colorScheme.error)
                     }
@@ -62,7 +74,9 @@ fun AutoBackupDialog(
         },
         confirmButton = {
             if (status.folder == null) {
-                TextButton(onClick = { folderPicker.launch(null) }) { Text(stringResource(R.string.backup_choose_folder)) }
+                TextButton(onClick = {
+                    folderPicker.launch(null)
+                }) { Text(stringResource(R.string.backup_choose_folder)) }
             } else {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) }
             }

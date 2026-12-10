@@ -2,12 +2,12 @@ package com.mangareminder.releases
 
 import com.mangareminder.R
 import com.mangareminder.UiMessage
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class ReleaseTest {
 
@@ -110,7 +110,7 @@ class ReleaseTest {
                 Release(10, "a", "2026", "test", null),
                 Release(11, "b", "2026-03-01", "test", null),
                 Release(10, "c", "2026-01-15", "test", null),
-            )
+            ),
         )
         assertEquals(listOf(11, 10), merged.map { it.volume })
         assertEquals("2026-01-15", merged[1].date)

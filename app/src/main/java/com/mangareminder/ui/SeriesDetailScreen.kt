@@ -8,13 +8,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,8 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,21 +41,26 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,33 +70,21 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.mangareminder.R
 import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.Series
 import com.mangareminder.data.formatVolumes
-import com.mangareminder.releases.ReleaseNotifier
-import com.mangareminder.releases.SeriesReleases
-import java.text.DateFormat
-import java.util.Date
-import androidx.compose.ui.res.stringResource
-import com.mangareminder.R
-import com.mangareminder.releases.GoogleBooksSource
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.TextButton
-import com.mangareminder.releases.autoCover
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Person
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.runtime.remember
 import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.CheckFailure
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.unit.Dp
+import com.mangareminder.releases.GoogleBooksSource
+import com.mangareminder.releases.ReleaseNotifier
+import com.mangareminder.releases.SeriesReleases
+import com.mangareminder.releases.autoCover
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun SeriesDetailScreen(
@@ -139,7 +139,10 @@ fun SeriesDetailScreen(
                 title = { Text(series.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
                     }
                 },
                 actions = {
@@ -317,7 +320,9 @@ private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Uni
                 Text(ownedSummary(series), style = MaterialTheme.typography.titleMedium)
                 when {
                     series.isComplete -> Text(stringResource(R.string.series_complete))
+
                     missing.isNotEmpty() -> Text(stringResource(R.string.missing_volumes, formatVolumes(missing)))
+
                     series.totalVolumes == null && series.ownedCount > 0 ->
                         Text(stringResource(R.string.next_to_buy, series.lastOwned + 1))
                 }
@@ -424,10 +429,12 @@ private fun ReleasesCard(
                     stringResource(if (checking) R.string.checking else R.string.not_checked),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+
                 releases.releases.isEmpty() -> Text(
                     stringResource(R.string.no_release_found),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+
                 else -> releases.releases.take(MAX_SHOWN_RELEASES).forEach { release ->
                     val isNew = release.volume > series.lastKnownVolume
                     Row(
@@ -442,15 +449,24 @@ private fun ReleasesCard(
                         } ?: Modifier.fillMaxWidth(),
                     ) {
                         release.cover?.let {
-                            CoverImage(it, contentDescription = null, modifier = Modifier.size(width = 32.dp, height = 48.dp))
+                            CoverImage(
+                                it,
+                                contentDescription = null,
+                                modifier = Modifier.size(width = 32.dp, height = 48.dp),
+                            )
                             Spacer(Modifier.width(12.dp))
                         }
                         Text(
-                            release.describe().text().let { if (isNew) stringResource(R.string.new_release, it) else it },
+                            release.describe().text().let {
+                                if (isNew) stringResource(R.string.new_release, it) else it
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (isNew) FontWeight.Bold else FontWeight.Normal,
-                            color = if (release.link != null) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface,
+                            color = if (release.link != null) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
                             modifier = Modifier.weight(1f),
                         )
                         // Coche le tome sans chercher sa case dans la grille.
@@ -474,7 +490,11 @@ private fun ReleasesCard(
                 )
             }
             checkError?.let {
-                Text(checkErrorText(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(
+                    checkErrorText(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
                 // Quota anonyme épuisé : avec sa propre clé, l'utilisateur a son propre quota.
                 if (it.failure == CheckFailure.QUOTA) {
                     TextButton(onClick = onOpenApiKey, contentPadding = PaddingValues(0.dp)) {
@@ -482,7 +502,9 @@ private fun ReleasesCard(
                     }
                 }
             }
-            OutlinedButton(onClick = onCheckNow, enabled = !checking) { Text(stringResource(R.string.action_check_now)) }
+            OutlinedButton(onClick = onCheckNow, enabled = !checking) {
+                Text(stringResource(R.string.action_check_now))
+            }
         }
     }
 }

@@ -32,8 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.Series
-import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 /**
  * series.json n'a pas pu être lu. Rien n'est écrit tant que l'utilisateur n'a pas choisi :
@@ -57,17 +57,22 @@ fun UnreadableCollectionScreen(
     var confirmEmpty by rememberSaveable { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            if (!onReadBackup(uri)) snackbar.showSnackbar(resources.getString(R.string.import_invalid))
+        if (uri != null) {
+            scope.launch {
+                if (!onReadBackup(uri)) snackbar.showSnackbar(resources.getString(R.string.import_invalid))
+            }
         }
     }
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            snackbar.showSnackbar(
-                resources.getString(if (onExportDamaged(uri)) R.string.export_done else R.string.export_failed),
-            )
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    snackbar.showSnackbar(
+                        resources.getString(if (onExportDamaged(uri)) R.string.export_done else R.string.export_failed),
+                    )
+                }
+            }
         }
-    }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(
@@ -84,7 +89,11 @@ fun UnreadableCollectionScreen(
                 Button(
                     onClick = {
                         scope.launch {
-                            if (!onRestoreLatest()) snackbar.showSnackbar(resources.getString(R.string.unreadable_no_backup))
+                            if (!onRestoreLatest()) {
+                                snackbar.showSnackbar(
+                                    resources.getString(R.string.unreadable_no_backup),
+                                )
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -120,9 +129,16 @@ fun UnreadableCollectionScreen(
                 TextButton(onClick = {
                     confirmEmpty = false
                     onStartEmpty()
-                }) { Text(stringResource(R.string.unreadable_start_empty_confirm), color = MaterialTheme.colorScheme.error) }
+                }) {
+                    Text(
+                        stringResource(R.string.unreadable_start_empty_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmEmpty = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 }

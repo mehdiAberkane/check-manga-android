@@ -19,8 +19,14 @@ class CollectionStatsTest {
     fun `totaux de la collection`() {
         val series = listOf(
             // Complète, 3 tomes, 2 lus, 1 prêté.
-            Series(1, "Akira", totalVolumes = 3, ownedVolumes = setOf(1, 2, 3), readVolumes = setOf(1, 2),
-                loans = mapOf(3 to Loan("Léa"))),
+            Series(
+                1,
+                "Akira",
+                totalVolumes = 3,
+                ownedVolumes = setOf(1, 2, 3),
+                readVolumes = setOf(1, 2),
+                loans = mapOf(3 to Loan("Léa")),
+            ),
             // 2 manquants jusqu'au total, surveillée.
             Series(2, "Bleach", totalVolumes = 4, ownedVolumes = setOf(1, 3), watched = true),
             // Sans total : seul le trou (tome 2) manque.

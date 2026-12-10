@@ -36,6 +36,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Code mal formaté (ktlint) : la pull request ne peut pas être fusionnée.
+      - name: Formatage du code
+        run: ./gradlew --no-daemon spotlessCheck
+
       # createDebugUnitTestCoverageReport lance les tests unitaires et mesure leur couverture (JaCoCo).
       # Le SBOM n'est publié que par le job release ; le générer ici le teste dès la pull request.
       - name: Lint, tests unitaires avec couverture, APK debug et SBOM
