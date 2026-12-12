@@ -23,6 +23,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: "Dépendances"
+    # CodeQL ne sait analyser que Kotlin < 2.4.30. Retirer cette règle quand il suivra
+    # (la compilation de l'étape « analyze » échoue sinon avec « Kotlin version … is too recent »).
+    ignore:
+      - dependency-name: "org.jetbrains.kotlin*"
+        versions: [">= 2.4.30"]
     groups:
       gradle:
         patterns: ["*"]
