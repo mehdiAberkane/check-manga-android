@@ -115,6 +115,10 @@ La ligne « certificate SHA-256 digest » doit donner exactement cette empreinte
 proposer « Mettre à jour » ; s'il propose « Installer » alors que l'application est déjà là, c'est une autre
 application : annuler. L'empreinte SHA-256 de `version.json` ne sert qu'à détecter un téléchargement abîmé.
 
+## Licence
+
+[MIT](LICENSE).
+
 ## Stack
 
 Kotlin, Jetpack Compose (Material 3), minSdk 26 (Android 8.0), targetSdk 36 (Android 16), compilé avec
