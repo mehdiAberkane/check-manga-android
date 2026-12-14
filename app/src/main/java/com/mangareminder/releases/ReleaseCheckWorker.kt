@@ -29,12 +29,10 @@ import com.mangareminder.data.LoadResult
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.widget.MangaWidgetUpdater
-import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONException
 
 /** Cherche les nouveaux tomes des séries surveillées et notifie les nouveautés. */
 class ReleaseCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -52,18 +50,12 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
         ReleaseStore.setChecking(true)
         val news = mutableListOf<Pair<Series, Release>>()
         val reminders = mutableListOf<Pair<Series, Release>>()
-        val failures = mutableListOf<CheckFailure>()
-        try {
-            for (series in watched) {
-                val found = try {
-                    mergeReleases(SOURCES.flatMap { it.search(series.title) })
-                } catch (e: IOException) {
-                    failures += failureOf(e)
-                    continue
-                } catch (e: JSONException) {
-                    failures += failureOf(e)
-                    continue
-                }
+        val failures = try {
+            checkSeries(
+                watched,
+                lastCheckedAt = { ReleaseStore.get(it.id)?.checkedAt ?: 0 },
+                search = { series -> mergeReleases(SOURCES.flatMap { it.search(series.title) }) },
+            ) { series, found ->
                 val outcome = checkOutcome(series, found, ReleaseStore.get(series.id), System.currentTimeMillis())
                 outcome.notify?.let { news += series to it }
                 outcome.remind?.let { reminders += series to it }
@@ -75,7 +67,9 @@ class ReleaseCheckWorker(context: Context, params: WorkerParameters) : Coroutine
 
         ReleaseStore.setError(checkError(failures, System.currentTimeMillis()))
         ReleaseNotifier.notify(applicationContext, news, reminders)
-        MangaWidgetUpdater.update(applicationContext, all, ReleaseStore.data.value)
+        // La collection a pu changer pendant la vérification : relue pour le widget.
+        val current = (SeriesRepository(applicationContext).load(setAside = false) as? LoadResult.Ok)?.series
+        if (current != null) MangaWidgetUpdater.update(applicationContext, current, ReleaseStore.data.value)
         if (shouldRetry(failures, watched.size, runAttemptCount)) Result.retry() else Result.success()
     }
 

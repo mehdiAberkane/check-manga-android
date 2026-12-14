@@ -38,9 +38,12 @@ fun Release.sanitized(): Release? {
     )
 }
 
-/** Lien ouvert depuis la fiche série : HTTPS uniquement, longueur raisonnable, sans espace. */
+// Les seuls hôtes des pages de livre renvoyées par Google Books.
+private val BOOK_PAGE = Regex("https://(books\\.google\\.(com|[a-z]{2}|com?\\.[a-z]{2})|play\\.google\\.com)([/?#].*)?")
+
+/** Lien ouvert depuis la fiche série : page d'un livre chez Google en HTTPS, longueur raisonnable. */
 fun isSafeLink(link: String): Boolean =
-    link.length <= MAX_LINK_LENGTH && link.startsWith("https://") && link.none { it.isWhitespace() }
+    link.length <= MAX_LINK_LENGTH && link.none { it.isWhitespace() } && BOOK_PAGE.matches(link)
 
 /** Bornes communes à l'écriture et à la relecture. */
 fun SeriesReleases.sanitized(): SeriesReleases = SeriesReleases(

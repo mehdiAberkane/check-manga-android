@@ -50,6 +50,12 @@ class ReleaseCacheTest {
     @Test
     fun `liens acceptés en HTTPS uniquement`() {
         assertTrue(isSafeLink("https://books.google.fr/books?id=x"))
+        assertTrue(isSafeLink("https://books.google.co.uk/books?id=x"))
+        assertTrue(isSafeLink("https://play.google.com/store/books/details?id=x"))
+        assertFalse(isSafeLink("https://example.com/books"))
+        assertFalse(isSafeLink("https://books.google.fr.example.com/"))
+        assertFalse(isSafeLink("https://books.google.fr@example.com/"))
+        assertFalse(isSafeLink("https://play.google.community/"))
         assertFalse(isSafeLink("http://books.google.fr"))
         assertFalse(isSafeLink("javascript:alert(1)"))
         assertFalse(isSafeLink("intent://scan#Intent;end"))

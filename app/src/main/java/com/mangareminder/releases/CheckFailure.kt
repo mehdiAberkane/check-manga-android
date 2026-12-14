@@ -1,6 +1,8 @@
 package com.mangareminder.releases
 
+import com.mangareminder.data.Series
 import java.io.IOException
+import org.json.JSONException
 
 // --- Échecs de la vérification des sorties, sans dépendance Android (testé en unitaire). ---
 
@@ -37,6 +39,40 @@ fun shouldRetry(failures: List<CheckFailure>, checked: Int, attempt: Int): Boole
     failures.size == checked &&
     failures.all { it == CheckFailure.NETWORK } &&
     attempt < MAX_CHECK_RETRIES
+
+/**
+ * Interroge les séries [watched], celles vérifiées il y a le plus longtemps d'abord : si le quota
+ * s'épuise en route, ce sont les autres qui attendent. Au premier dépassement de quota, plus aucune
+ * requête n'est envoyée ; les séries restantes sont comptées comme non vérifiées.
+ *
+ * @return un échec par série non vérifiée.
+ */
+fun checkSeries(
+    watched: List<Series>,
+    lastCheckedAt: (Series) -> Long,
+    search: (Series) -> List<Release>,
+    onFound: (Series, List<Release>) -> Unit,
+): List<CheckFailure> {
+    val failures = mutableListOf<CheckFailure>()
+    val ordered = watched.sortedBy(lastCheckedAt)
+    for ((index, series) in ordered.withIndex()) {
+        var failure: CheckFailure? = null
+        var found = emptyList<Release>()
+        try {
+            found = search(series)
+        } catch (e: IOException) {
+            failure = failureOf(e)
+        } catch (e: JSONException) {
+            failure = failureOf(e)
+        }
+        when (failure) {
+            null -> onFound(series, found)
+            CheckFailure.QUOTA -> return failures + List(ordered.size - index) { CheckFailure.QUOTA }
+            else -> failures += failure
+        }
+    }
+    return failures
+}
 
 /** Dernier échec, gardé avec sa date pour être affiché même après un redémarrage. */
 data class CheckError(val failure: CheckFailure, val failedSeries: Int, val at: Long)
