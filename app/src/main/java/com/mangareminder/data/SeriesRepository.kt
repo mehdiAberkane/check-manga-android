@@ -29,7 +29,7 @@ class SeriesRepository(dir: File) {
     fun load(setAside: Boolean = true): LoadResult {
         if (!file.exists()) return LoadResult.Missing
         return try {
-            LoadResult.Ok(fromJson(file.readText()))
+            LoadResult.Ok(fromStorage(file.readText()))
         } catch (e: JSONException) {
             if (setAside) setAsideCorrupt()
             LoadResult.Unreadable
@@ -105,17 +105,36 @@ class SeriesRepository(dir: File) {
         }
 
         /**
-         * Les valeurs sont bornées : un total ou un numéro de tome énorme ferait construire
-         * une grille gigantesque, et des id en double feraient planter les listes Compose.
+         * Lecture d'un fichier venu de l'extérieur (import, restauration) : tout est borné.
          * @throws JSONException si le contenu n'est pas une collection valide.
          */
         fun fromJson(text: String): List<Series> {
             val array = JSONArray(text)
             if (array.length() > MAX_SERIES) throw JSONException("Trop de séries")
+            return parse(array).also { series ->
+                if (series.any { it.id !in 0..MAX_ID }) throw JSONException("Identifiant invalide")
+            }
+        }
+
+        /**
+         * Lecture de series.json, écrit par l'application elle-même : le nombre de séries, la
+         * longueur des titres et les id ne la font pas rejeter (la collection ne doit jamais devenir
+         * illisible pour une borne ajoutée après coup).
+         * @throws JSONException si le contenu n'est pas une collection.
+         */
+        fun fromStorage(text: String): List<Series> = parse(JSONArray(text), strictTitles = false)
+
+        /**
+         * Les valeurs sont bornées : un total ou un numéro de tome énorme ferait construire
+         * une grille gigantesque, et des id en double feraient planter les listes Compose.
+         */
+        private fun parse(array: JSONArray, strictTitles: Boolean = true): List<Series> {
             val series = (0 until array.length()).map { i ->
                 val o = array.getJSONObject(i)
                 val title = o.getString("title").trim()
-                if (title.isEmpty() || title.length > MAX_TITLE_LENGTH) throw JSONException("Titre invalide")
+                if (title.isEmpty() || (strictTitles && title.length > MAX_TITLE_LENGTH)) {
+                    throw JSONException("Titre invalide")
+                }
                 val total = if (o.has("total")) o.getInt("total") else null
                 if (total != null && total !in 1..MAX_VOLUME) throw JSONException("Total invalide")
                 val owned = o.getJSONArray("owned")
@@ -173,8 +192,14 @@ class SeriesRepository(dir: File) {
         const val MAX_SERIES = 5_000
         const val MAX_TITLE_LENGTH = 200
 
-        /** Une vraie sauvegarde fait quelques dizaines de Ko. */
-        const val MAX_BACKUP_BYTES = 1_000_000
+        /** Plus grand id accepté à l'import : loin du débordement quand on en attribue un nouveau. */
+        const val MAX_ID = Long.MAX_VALUE / 2
+
+        /**
+         * Une vraie sauvegarde fait quelques dizaines de Ko. Large exprès : l'export d'une collection
+         * de [MAX_SERIES] séries (environ 1 à 2 Mo) doit pouvoir être réimporté.
+         */
+        const val MAX_BACKUP_BYTES = 5_000_000
     }
 }
 

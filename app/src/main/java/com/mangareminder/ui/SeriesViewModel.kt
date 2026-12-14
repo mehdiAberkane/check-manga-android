@@ -248,10 +248,10 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         (_scan.value as? ScanState.Found)?.let { _scan.value = it.copy(match = match.copy(series = updated)) }
     }
 
-    /** Crée la série proposée, avec le tome scanné s'il a été reconnu ; renvoie son id. */
-    fun createScannedSeries(match: ScanMatch.NewSeries): Long {
+    /** Crée la série proposée, avec le tome scanné s'il a été reconnu ; renvoie son id, null si refusée. */
+    fun createScannedSeries(match: ScanMatch.NewSeries): Long? {
         val id = addSeries(match.suggestedTitle, null)
-        match.volume?.let { addVolumes(id, setOf(it)) }
+        if (id != null) match.volume?.let { addVolumes(id, setOf(it)) }
         _scan.value = null
         return id
     }
@@ -262,7 +262,11 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissSaveError() = store.dismissSaveError()
 
-    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long =
+    val collectionFull: StateFlow<Boolean> = store.collectionFull
+
+    fun dismissCollectionFull() = store.dismissCollectionFull()
+
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long? =
         store.addSeries(title, totalVolumes, cover)
 
     /** Séries Google Books proposées pour ce titre. */

@@ -280,6 +280,24 @@ fun SaveErrorDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
+fun CollectionFullDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.collection_full_title)) },
+        text = {
+            Text(
+                pluralStringResource(
+                    R.plurals.collection_full_text,
+                    SeriesRepository.MAX_SERIES,
+                    SeriesRepository.MAX_SERIES,
+                ),
+            )
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+    )
+}
+
+@Composable
 fun DeleteSeriesDialog(title: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,

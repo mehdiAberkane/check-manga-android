@@ -104,7 +104,7 @@ object AutoBackup {
     internal suspend fun run(context: Context): Boolean = withContext(Dispatchers.IO) {
         val folder = _status.value.folder ?: return@withContext true
         val json = try {
-            val series = SeriesRepository.fromJson(SeriesRepository(context).readRaw() ?: return@withContext true)
+            val series = SeriesRepository.fromStorage(SeriesRepository(context).readRaw() ?: return@withContext true)
             if (series.isEmpty()) return@withContext true
             SeriesRepository.toJson(series)
         } catch (e: JSONException) {

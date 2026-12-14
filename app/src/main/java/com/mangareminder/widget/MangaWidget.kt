@@ -41,7 +41,7 @@ object MangaWidgetUpdater {
     /** Relecture des fichiers (appel d'Android) : lecture seule, un fichier illisible donne un widget vide. */
     fun updateFromFiles(context: Context) {
         val series = try {
-            SeriesRepository(context).readRaw()?.let { SeriesRepository.fromJson(it) }.orEmpty()
+            SeriesRepository(context).readRaw()?.let { SeriesRepository.fromStorage(it) }.orEmpty()
         } catch (e: JSONException) {
             emptyList()
         }

@@ -26,6 +26,7 @@ import com.mangareminder.ui.ApiKeyDialog
 import com.mangareminder.ui.AppBackground
 import com.mangareminder.ui.AppearanceScreen
 import com.mangareminder.ui.AppearanceViewModel
+import com.mangareminder.ui.CollectionFullDialog
 import com.mangareminder.ui.SaveErrorDialog
 import com.mangareminder.ui.ScanDialog
 import com.mangareminder.ui.SeriesDetailScreen
@@ -110,6 +111,7 @@ private fun MangaReminderApp(
 ) {
     val series by viewModel.series.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
+    val collectionFull by viewModel.collectionFull.collectAsStateWithLifecycle()
     val releases by viewModel.releases.collectAsStateWithLifecycle()
     val checking by viewModel.checking.collectAsStateWithLifecycle()
     val checkError by viewModel.checkError.collectAsStateWithLifecycle()
@@ -329,5 +331,9 @@ private fun MangaReminderApp(
 
     if (saveFailed) {
         SaveErrorDialog(onDismiss = viewModel::dismissSaveError)
+    }
+
+    if (collectionFull) {
+        CollectionFullDialog(onDismiss = viewModel::dismissCollectionFull)
     }
 }

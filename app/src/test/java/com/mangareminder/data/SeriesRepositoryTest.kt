@@ -38,6 +38,13 @@ class SeriesRepositoryTest {
     }
 
     @Test
+    fun `id négatif ou trop grand refusé à l'import, accepté dans le fichier interne`() {
+        rejects("[${entry(id = -1)}]")
+        rejects("[${entry(id = Long.MAX_VALUE)}]")
+        assertEquals(-1L, SeriesRepository.fromStorage("[${entry(id = -1)}]").single().id)
+    }
+
+    @Test
     fun `aller-retour sans perte`() {
         val series = listOf(
             Series(1, "Naruto", totalVolumes = 72, ownedVolumes = setOf(1, 2, 3), watched = true),

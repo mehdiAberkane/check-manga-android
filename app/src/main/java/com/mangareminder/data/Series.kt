@@ -103,6 +103,17 @@ fun parseVolumes(input: String): Set<Int>? {
 
 const val MAX_VOLUME = 999
 
+/**
+ * Id libre pour une nouvelle série : [wanted] (l'heure), sinon juste après le plus grand déjà pris.
+ * Ne déborde pas, même avec un id énorme venu d'une ancienne sauvegarde.
+ */
+fun freeSeriesId(used: Set<Long>, wanted: Long): Long {
+    val max = used.maxOrNull() ?: 0
+    var id = if (max < SeriesRepository.MAX_ID) maxOf(wanted, max + 1) else wanted
+    while (id in used) id++
+    return id
+}
+
 const val MAX_BORROWER_LENGTH = 50
 
 /**

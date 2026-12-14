@@ -28,7 +28,7 @@ fun mergeCollections(
     val result = current.toMutableList()
     val positions = HashMap<String, Int>()
     result.forEachIndexed { i, s -> positions.putIfAbsent(mergeKey(s.title), i) }
-    var nextId = (current.maxOfOrNull { it.id } ?: 0) + 1
+    val used = current.mapTo(HashSet()) { it.id }
     var skipped = 0
     imported.forEach { other ->
         val key = mergeKey(other.title)
@@ -40,7 +40,7 @@ fun mergeCollections(
 
             else -> {
                 positions[key] = result.size
-                result += other.copy(id = nextId++)
+                result += other.copy(id = freeSeriesId(used, 1).also { used += it })
             }
         }
     }

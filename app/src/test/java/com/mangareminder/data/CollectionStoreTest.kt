@@ -28,7 +28,7 @@ class CollectionStoreTest {
     @Test
     fun `modifications enregistrées dans l'ordre et relues à l'identique`() {
         val s = store()
-        val id = s.addSeries("Naruto", 72)
+        val id = s.addSeries("Naruto", 72)!!
         s.toggleVolume(id, 1)
         s.toggleVolume(id, 2)
         s.toggleVolume(id, 1)
@@ -41,9 +41,9 @@ class CollectionStoreTest {
     @Test
     fun `ids uniques même dans la même milliseconde`() {
         val s = store(clock = { 42L })
-        val a = s.addSeries("A", null)
-        val b = s.addSeries("B", null)
-        val c = s.addSeries("C", null)
+        val a = s.addSeries("A", null)!!
+        val b = s.addSeries("B", null)!!
+        val c = s.addSeries("C", null)!!
         assertEquals(3, setOf(a, b, c).size)
         assertTrue(b > a && c > b)
     }
@@ -73,7 +73,7 @@ class CollectionStoreTest {
     @Test
     fun `tome hors bornes ignoré, retirer un tome efface son prêt`() {
         val s = store()
-        val id = s.addSeries("Naruto", null)
+        val id = s.addSeries("Naruto", null)!!
         s.toggleVolume(id, 0)
         s.toggleVolume(id, 1000)
         s.addVolumes(id, setOf(1, 2, 1000))
@@ -89,7 +89,7 @@ class CollectionStoreTest {
     @Test
     fun `suppression puis annulation`() {
         val s = store()
-        val id = s.addSeries("Naruto", null)
+        val id = s.addSeries("Naruto", null)!!
         s.toggleVolume(id, 3)
         val before = s.series.value.single()
         s.deleteSeries(id)
@@ -120,7 +120,7 @@ class CollectionStoreTest {
     @Test
     fun `annulation oubliée quand le message disparaît`() {
         val s = store()
-        val id = s.addSeries("Naruto", null)
+        val id = s.addSeries("Naruto", null)!!
         s.deleteSeries(id)
         val action = s.undo.value!!
         s.forgetUndo(UndoAction.Deleted(Series(99, "Autre")))
@@ -152,7 +152,7 @@ class CollectionStoreTest {
         File(tmp.root, "series.json").writeText("pas du json")
         val s = store()
         s.startEmpty()
-        val id = s.addSeries("Naruto", null)
+        val id = s.addSeries("Naruto", null)!!
         assertNotEquals(0L, id)
         assertEquals(LoadResult.Ok(s.series.value), reload())
     }
@@ -160,7 +160,7 @@ class CollectionStoreTest {
     @Test
     fun `surveillance activée puis coupée`() {
         val s = store()
-        val id = s.addSeries("Naruto", null)
+        val id = s.addSeries("Naruto", null)!!
         assertFalse(s.anyWatched)
         assertTrue(s.toggleWatch(id))
         assertTrue(s.anyWatched)
@@ -197,7 +197,7 @@ class CollectionStoreTest {
     @Test
     fun `« Je l'ai » d'une notification, valeurs vérifiées`() {
         val s = store()
-        val id = s.addSeries("Naruto", 72)
+        val id = s.addSeries("Naruto", 72)!!
         assertTrue(s.markOwned(id, 12))
         assertEquals(setOf(12), (reload() as LoadResult.Ok).series.single().ownedVolumes)
         // Série inconnue (supprimée depuis la notification), tome hors bornes : rien n'est écrit.
@@ -214,6 +214,50 @@ class CollectionStoreTest {
         File(tmp.root, "series.json").writeText("pas du json")
         assertFalse(store().markOwned(1, 1))
         assertEquals("pas du json", File(tmp.root, "series.json").readText())
+    }
+
+    @Test
+    fun `ajout refusé au plafond, le fichier reste lisible`() {
+        val s = CollectionStore(SeriesRepository(tmp.root), direct, maxSeries = 2, afterSaved = { saves++ })
+        s.load()
+        s.addSeries("Naruto", null)
+        s.addSeries("Bleach", null)
+        assertNull(s.addSeries("One Piece", null))
+        assertTrue(s.collectionFull.value)
+        assertEquals(2, saves)
+        assertEquals(2, (reload() as LoadResult.Ok).series.size)
+        s.dismissCollectionFull()
+        assertFalse(s.collectionFull.value)
+    }
+
+    @Test
+    fun `titre ou total invalide refusé à l'ajout et à la modification`() {
+        val s = store()
+        assertNull(s.addSeries("   ", null))
+        assertNull(s.addSeries("a".repeat(201), null))
+        assertNull(s.addSeries("Naruto", 1000))
+        assertEquals(0, saves)
+        val id = s.addSeries("  Naruto  ", null)!!
+        s.editSeries(id, "", null)
+        s.editSeries(id, "Naruto", 0)
+        assertEquals(Series(id, "Naruto"), s.series.value.single())
+    }
+
+    @Test
+    fun `fichier interne au-dessus du plafond chargé quand même`() {
+        val many = (1..SeriesRepository.MAX_SERIES + 1).map { Series(it.toLong(), "S$it") }
+        SeriesRepository(tmp.root).save(many)
+        val s = store()
+        assertFalse(s.unreadable.value)
+        assertEquals(SeriesRepository.MAX_SERIES + 1, s.series.value.size)
+    }
+
+    @Test
+    fun `id énorme déjà présent, pas de débordement`() {
+        SeriesRepository(tmp.root).save(listOf(Series(Long.MAX_VALUE, "Naruto")))
+        val s = store(clock = { 42L })
+        assertEquals(42L, s.addSeries("Bleach", null))
+        assertEquals(LoadResult.Ok(s.series.value), reload())
     }
 
     @Test
