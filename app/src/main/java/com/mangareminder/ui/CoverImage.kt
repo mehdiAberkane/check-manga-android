@@ -15,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,7 @@ import com.mangareminder.data.Series
 import com.mangareminder.releases.COVER_HOSTS
 import com.mangareminder.releases.Http
 import com.mangareminder.releases.MAX_COVER_BYTES
+import com.mangareminder.releases.RecentFailures
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.coverCacheName
 import com.mangareminder.releases.coverFilesToDelete
@@ -42,7 +44,15 @@ object CoverCache {
     private const val MAX_SIDE = 2_000
     private const val TARGET_SIDE = 300
 
-    private val memory = LruCache<String, ImageBitmap>(80)
+    /** En octets, pas en nombre d'images : un huitième de la mémoire de l'app, 32 Mo au plus. */
+    private val memory = object : LruCache<String, ImageBitmap>(
+        minOf(Runtime.getRuntime().maxMemory() / 8, 32L * 1024 * 1024).toInt(),
+    ) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = value.asAndroidBitmap().allocationByteCount
+    }
+
+    /** Hors ligne, une carte qui revient à l'écran ne relance pas tout de suite la même requête. */
+    private val failures = RecentFailures()
 
     fun cached(url: String): ImageBitmap? = memory.get(url)
 
@@ -66,6 +76,7 @@ object CoverCache {
     suspend fun load(context: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
         if (!isSafeCoverUrl(url)) return@withContext null
         memory.get(url)?.let { return@withContext it }
+        if (failures.isRecent(url)) return@withContext null
         val dir = File(context.cacheDir, "covers").apply { mkdirs() }
         val file = File(dir, coverCacheName(url))
         val bytes = file.takeIf { it.length() in 1..MAX_COVER_BYTES.toLong() }?.readBytes()
@@ -76,10 +87,10 @@ object CoverCache {
                     tmp.renameTo(file)
                 }
             }
-            ?: return@withContext null
-        val bitmap = decode(bytes)
+        val bitmap = bytes?.let(::decode)
         if (bitmap == null) {
             file.delete()
+            failures.add(url)
             return@withContext null
         }
         memory.put(url, bitmap)

@@ -261,6 +261,19 @@ class CollectionStoreTest {
     }
 
     @Test
+    fun `écritures en attente regroupées en une seule, la plus récente`() {
+        val queue = mutableListOf<Runnable>()
+        val s = CollectionStore(SeriesRepository(tmp.root), { queue += it }, afterSaved = { saves++ })
+        s.load()
+        val id = s.addSeries("Naruto", null)!!
+        s.toggleVolume(id, 1)
+        s.toggleVolume(id, 2)
+        queue.forEach { it.run() }
+        assertEquals(1, saves)
+        assertEquals(setOf(1, 2), (reload() as LoadResult.Ok).series.single().ownedVolumes)
+    }
+
+    @Test
     fun `fusion d'une sauvegarde, annulable`() {
         val s = store()
         s.load()
