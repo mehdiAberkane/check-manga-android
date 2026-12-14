@@ -96,6 +96,25 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   bloquait la mise à jour, une app qui télécharge et installe des APK ressemblant à une appli malveillante.
   Play Protect analyse quand même l'APK à l'installation depuis le navigateur.
 
+## Vérifier un APK téléchargé
+
+Les APK publiés ici ont le nom de paquet `com.mangareminder` et sont signés avec ce certificat (SHA-256) :
+
+```
+df049f29f919327d1bf1c863d8782d3125a2e546745369e198bea2f08d110d5c
+```
+
+Avec les build-tools du SDK Android :
+
+```bash
+apksigner verify --print-certs manga-reminder.apk
+```
+
+La ligne « certificate SHA-256 digest » doit donner exactement cette empreinte. C'est important pour une
+**première installation** : Android n'a alors rien à comparer. Pour une mise à jour, l'installeur doit
+proposer « Mettre à jour » ; s'il propose « Installer » alors que l'application est déjà là, c'est une autre
+application : annuler. L'empreinte SHA-256 de `version.json` ne sert qu'à détecter un téléchargement abîmé.
+
 ## Stack
 
 Kotlin, Jetpack Compose (Material 3), minSdk 26 (Android 8.0), targetSdk 36 (Android 16), compilé avec
