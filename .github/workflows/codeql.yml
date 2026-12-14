@@ -20,7 +20,7 @@ concurrency:
 jobs:
   analyze:
     # Pas de secret ici : analyse du code seulement, aucune signature ni publication.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read

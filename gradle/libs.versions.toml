@@ -17,6 +17,8 @@ spotless = "8.12.0"
 ktlint = "1.8.0"
 
 [libraries]
+# Utilisée par Spotless (build.gradle.kts) ; déclarée ici pour que Dependabot suive la version.
+ktlint-cli = { module = "com.pinterest.ktlint:ktlint-cli", version.ref = "ktlint" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }

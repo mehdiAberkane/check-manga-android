@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   dependency-review:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       # Le graphe de la pull request arrive après sa compilation (dependency-submission.yml) :
