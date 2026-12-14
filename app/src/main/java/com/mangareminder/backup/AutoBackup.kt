@@ -110,6 +110,9 @@ object AutoBackup {
             SeriesRepository.toJson(series)
         } catch (e: JSONException) {
             return@withContext true
+        } catch (e: IOException) {
+            // Lecture impossible pour l'instant : nouvel essai plus tard.
+            return@withContext false
         }
         try {
             val backups = SafFolder(context, folder)

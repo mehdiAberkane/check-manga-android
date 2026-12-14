@@ -103,6 +103,7 @@ class CollectionStore(
     fun afterSave(action: () -> Unit) = saver.execute(action)
 
     /** @return l'id de la série ajoutée, ou null si rien n'a été ajouté (valeurs invalides, collection pleine). */
+    @Synchronized
     fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long? {
         val name = validTitle(title, totalVolumes) ?: return null
         if (!_loaded.value || _unreadable.value) return null
@@ -204,11 +205,13 @@ class CollectionStore(
     }
 
     /** Remplace la collection par la sauvegarde en attente. */
+    @Synchronized
     fun confirmImport() {
         val series = _pendingImport.value ?: return
-        _pendingImport.value = null
         val recovering = _unreadable.value
-        _unreadable.value = false
+        // Le fichier illisible n'a pas pu être mis de côté : on ne l'écrase pas, l'import reste proposé.
+        if (recovering && !startEmpty()) return
+        _pendingImport.value = null
         val previous = _series.value
         // Sur le fil d'écriture, donc avant que la nouvelle collection ne soit écrite.
         if (!recovering && previous.isNotEmpty()) keepBeforeImport(previous)
@@ -245,11 +248,21 @@ class CollectionStore(
     }
 
     /**
-     * Collection illisible : l'utilisateur choisit de repartir de zéro. Une copie datée du fichier
-     * abîmé a été mise de côté au chargement ; series.json sera remplacé à la prochaine modification.
+     * Collection illisible : l'utilisateur choisit de repartir de zéro (ou d'importer). Le fichier
+     * abîmé est d'abord renommé, pour qu'il en reste toujours une copie.
+     * @return false s'il n'a pas pu l'être : rien ne change.
      */
-    fun startEmpty() {
+    @Synchronized
+    fun startEmpty(): Boolean {
+        if (!_unreadable.value) return true
+        try {
+            repository.moveAsideCorrupt()
+        } catch (e: IOException) {
+            _saveFailed.value = true
+            return false
+        }
         _unreadable.value = false
+        return true
     }
 
     fun readDamaged(): ByteArray? = repository.readDamaged()
@@ -258,6 +271,9 @@ class CollectionStore(
         list.map { if (it.id == id) transform(it) else it }
     }
 
+    // Synchronisé : l'écran et le bouton « Je l'ai » d'une notification modifient la même liste
+    // depuis deux fils, et l'ordre des écritures doit suivre celui des modifications.
+    @Synchronized
     private fun update(transform: (List<Series>) -> List<Series>) {
         if (!_loaded.value || _unreadable.value) return
         val current = _series.value
@@ -271,10 +287,12 @@ class CollectionStore(
             if (version != saveRequests.get()) return@execute
             try {
                 repository.save(newList)
-                afterSaved(newList)
             } catch (e: IOException) {
                 _saveFailed.value = true
+                return@execute
             }
+            // La collection est écrite : un widget ou une sauvegarde qui échoue ne doit pas tuer l'app.
+            runCatching { afterSaved(newList) }
         }
     }
 

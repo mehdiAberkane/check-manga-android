@@ -69,6 +69,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     val pendingImport: StateFlow<List<Series>?> = store.pendingImport
     val undo: StateFlow<UndoAction?> = store.undo
 
+    private val _apiKeyMask = MutableStateFlow<String?>(null)
+
     init {
         AutoBackup.init(app)
         // Lecture des fichiers hors du fil principal ; l'écran affiche un chargement d'ici là.
@@ -81,8 +83,6 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
             CoverCache.cleanUpDaily(app, store.series.value, ReleaseStore.data.value)
         }
     }
-
-    private val _apiKeyMask = MutableStateFlow<String?>(null)
 
     /** Fin de la clé d'API Google Books enregistrée (« …a1B2 »), ou null : requêtes anonymes. */
     val apiKeyMask: StateFlow<String?> = _apiKeyMask.asStateFlow()
