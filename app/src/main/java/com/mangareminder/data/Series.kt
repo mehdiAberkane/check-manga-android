@@ -3,6 +3,7 @@ package com.mangareminder.data
 import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 data class Series(
     val id: Long,
@@ -136,7 +137,19 @@ fun loanDate(raw: String?): String? = raw?.takeIf { it.matches(LOAN_DATE) }
  * typographique ’) remplacée par une espace. Les lettres de tous les alphabets sont gardées.
  * "L’Attaque des Titans" -> "l attaque des titans", "Dédé" -> "dede".
  */
-fun searchKey(text: String): String = Normalizer.normalize(
+fun searchKey(text: String): String {
+    searchKeys[text]?.let { return it }
+    // Borne large : les titres d'une collection pleine et quelques saisies de recherche.
+    if (searchKeys.size >= MAX_CACHED_KEYS) searchKeys.clear()
+    return computeSearchKey(text).also { searchKeys[text] = it }
+}
+
+/** Clés déjà calculées : le tri et la recherche les redemandent à chaque comparaison et à chaque frappe. */
+private val searchKeys = ConcurrentHashMap<String, String>()
+
+private const val MAX_CACHED_KEYS = 20_000
+
+private fun computeSearchKey(text: String): String = Normalizer.normalize(
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, ""),
     Normalizer.Form.NFC,
 )

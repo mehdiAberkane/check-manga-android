@@ -3,6 +3,7 @@ package com.mangareminder.data
 import com.mangareminder.releases.isSafeCoverUrl
 import java.io.IOException
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,8 @@ class CollectionStore(
     private val maxSeries: Int = SeriesRepository.MAX_SERIES,
     private val afterSaved: (List<Series>) -> Unit = {},
 ) {
+    private val saveRequests = AtomicLong()
+
     private val _loaded = MutableStateFlow(false)
 
     /** Faux tant que series.json n'a pas été lu : l'écran affiche un chargement. */
@@ -233,9 +236,15 @@ class CollectionStore(
 
     private fun update(transform: (List<Series>) -> List<Series>) {
         if (!_loaded.value || _unreadable.value) return
-        val newList = sorted(transform(_series.value))
+        val current = _series.value
+        val changed = transform(current)
+        // Cocher un tome ne déplace aucune série : on ne retrie que si les titres ou la liste changent.
+        val newList = if (sameOrder(current, changed)) changed else sorted(changed)
         _series.value = newList
+        val version = saveRequests.incrementAndGet()
         saver.execute {
+            // Une version plus récente attend déjà derrière : elle seule est écrite.
+            if (version != saveRequests.get()) return@execute
             try {
                 repository.save(newList)
                 afterSaved(newList)
@@ -246,4 +255,7 @@ class CollectionStore(
     }
 
     private fun sorted(list: List<Series>) = list.sortedWith(seriesOrder())
+
+    private fun sameOrder(before: List<Series>, after: List<Series>) = before.size == after.size &&
+        before.indices.all { before[it].id == after[it].id && before[it].title == after[it].title }
 }

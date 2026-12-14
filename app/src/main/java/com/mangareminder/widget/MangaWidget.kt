@@ -9,19 +9,28 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.mangareminder.MainActivity
 import com.mangareminder.R
+import com.mangareminder.data.LoadResult
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.releases.MAX_RELEASE_CACHE_BYTES
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.releaseCacheFromJson
 import java.io.File
-import org.json.JSONException
+import kotlin.concurrent.thread
 
 /** Widget d'écran d'accueil : tomes à acheter et prochaines sorties des séries surveillées. */
 class MangaWidget : AppWidgetProvider() {
     /** Demandé par Android (ajout du widget, une fois par jour) : relecture des fichiers, toujours redessiné. */
     override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
-        MangaWidgetUpdater.updateFromFiles(context)
+        // Lecture des fichiers hors du fil principal.
+        val pending = goAsync()
+        thread {
+            try {
+                MangaWidgetUpdater.updateFromFiles(context.applicationContext)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }
 
@@ -38,12 +47,15 @@ object MangaWidgetUpdater {
         if (gate.shouldRedraw(summary)) draw(context, summary)
     }
 
-    /** Relecture des fichiers (appel d'Android) : lecture seule, un fichier illisible donne un widget vide. */
+    /**
+     * Relecture des fichiers (appel d'Android), en lecture seule. Collection illisible : le widget
+     * garde son contenu, plutôt que d'annoncer à tort « rien à acheter ».
+     */
     fun updateFromFiles(context: Context) {
-        val series = try {
-            SeriesRepository(context).readRaw()?.let { SeriesRepository.fromStorage(it) }.orEmpty()
-        } catch (e: JSONException) {
-            emptyList()
+        val series = when (val result = SeriesRepository(context).load(setAside = false)) {
+            is LoadResult.Ok -> result.series
+            LoadResult.Missing -> emptyList()
+            LoadResult.Unreadable -> return
         }
         val summary = widgetSummary(series, readReleases(context))
         gate.shouldRedraw(summary)

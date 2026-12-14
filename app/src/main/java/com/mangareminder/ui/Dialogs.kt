@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,13 +35,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.MAX_VOLUME
+import com.mangareminder.data.MergeResult
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.data.mergeCollections
 import com.mangareminder.data.parseVolumes
 import com.mangareminder.releases.SeriesSuggestion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (SeriesSuggestion) -> Unit) {
@@ -216,13 +220,22 @@ fun ImportDialog(
     onReplace: () -> Unit,
     onMerge: () -> Unit = {},
 ) {
-    val merge = remember(imported, current) { mergeCollections(current, imported) }
+    // Calculée hors du fil principal : une grosse sauvegarde figerait l'affichage.
+    val merge by produceState<MergeResult?>(null, imported, current) {
+        value = null
+        if (current.isNotEmpty()) value = withContext(Dispatchers.Default) { mergeCollections(current, imported) }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.import_title)) },
         text = {
             if (current.isEmpty()) {
                 Text(pluralStringResource(R.plurals.import_add, imported.size, imported.size))
+                return@AlertDialog
+            }
+            val merge = merge
+            if (merge == null) {
+                CircularProgressIndicator()
                 return@AlertDialog
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -258,7 +271,7 @@ fun ImportDialog(
                 TextButton(onClick = onReplace) { Text(stringResource(R.string.action_import)) }
             } else {
                 TextButton(onClick = onReplace) { Text(stringResource(R.string.action_replace)) }
-                TextButton(onClick = onMerge, enabled = !merge.changesNothing) {
+                TextButton(onClick = onMerge, enabled = merge?.changesNothing == false) {
                     Text(stringResource(R.string.action_merge))
                 }
             }
