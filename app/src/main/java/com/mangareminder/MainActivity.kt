@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ import com.mangareminder.ui.UpdateViewModel
 import com.mangareminder.ui.startBarcodeScan
 import com.mangareminder.ui.theme.MangaReminderTheme
 import com.mangareminder.update.UpdateState
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /** Demande d'ouverture de la liste « À acheter » (widget), consommée par l'écran. */
@@ -111,6 +113,8 @@ private fun MangaReminderApp(
 ) {
     val series by viewModel.series.collectAsStateWithLifecycle()
     val saveFailed by viewModel.saveFailed.collectAsStateWithLifecycle()
+    val hasBeforeImport by viewModel.hasBeforeImport.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val collectionFull by viewModel.collectionFull.collectAsStateWithLifecycle()
     val releases by viewModel.releases.collectAsStateWithLifecycle()
     val checking by viewModel.checking.collectAsStateWithLifecycle()
@@ -240,6 +244,11 @@ private fun MangaReminderApp(
             onExport = viewModel::exportTo,
             pendingImport = pendingImport,
             onReadBackup = viewModel::readBackup,
+            onRestoreBeforeImport = if (hasBeforeImport) {
+                { scope.launch { viewModel.loadBeforeImport() } }
+            } else {
+                null
+            },
             onConfirmImport = viewModel::confirmImport,
             onMergeImport = viewModel::mergeImport,
             onCancelImport = viewModel::cancelImport,

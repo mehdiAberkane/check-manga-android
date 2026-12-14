@@ -23,6 +23,7 @@
     <string name="checking_releases">Recherche des nouveaux tomes…</string>
     <string name="menu_export">Exporter la collection</string>
     <string name="menu_import">Importer une sauvegarde</string>
+    <string name="menu_before_import">Reprendre la collection d\'avant import</string>
     <string name="menu_check_update">Rechercher une mise à jour</string>
     <string name="new_series">Nouvelle série</string>
     <string name="search_placeholder">Rechercher une série</string>

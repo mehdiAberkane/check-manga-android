@@ -13,6 +13,7 @@ import com.mangareminder.AppCollection
 import com.mangareminder.R
 import com.mangareminder.backup.AutoBackup
 import com.mangareminder.backup.BackupStatus
+import com.mangareminder.backup.readAtMost
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
 import com.mangareminder.data.ScanMatch
@@ -38,8 +39,6 @@ import com.mangareminder.releases.coverChoices
 import com.mangareminder.releases.googleBooksUrl
 import com.mangareminder.releases.maskApiKey
 import com.mangareminder.releases.normalizeApiKey
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import java.io.InputStream
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -295,13 +294,18 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Écrit la collection dans un fichier choisi par l'utilisateur. */
     suspend fun exportTo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val resolver = getApplication<Application>().contentResolver
-            resolver.openOutputStream(uri)!!.use {
-                it.write(SeriesRepository.toJson(series.value).toByteArray())
-            }
-        }.isSuccess
+        writeDocument(uri, SeriesRepository.toJson(series.value).toByteArray())
     }
+
+    /**
+     * « wt » : sans lui, certains fournisseurs gardent la fin d'un fichier plus long. Relu ensuite :
+     * la réussite n'est annoncée que si le fichier contient exactement ce qui a été écrit.
+     */
+    private fun writeDocument(uri: Uri, bytes: ByteArray): Boolean = runCatching {
+        val resolver = getApplication<Application>().contentResolver
+        resolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) }
+        resolver.openInputStream(uri)!!.use { it.readAtMost(bytes.size) }.contentEquals(bytes)
+    }.getOrDefault(false)
 
     /**
      * Lit un fichier exporté et le met en attente de confirmation, sans rien appliquer.
@@ -327,18 +331,20 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Collection illisible : propose la dernière sauvegarde automatique (via la confirmation d'import). */
     suspend fun loadLatestBackup(): Boolean {
-        val (_, text) = AutoBackup.readLatest(getApplication<Application>()) ?: return false
-        val series = runCatching { SeriesRepository.fromJson(text) }.getOrNull() ?: return false
+        val (_, series) = AutoBackup.readLatest(getApplication<Application>()) ?: return false
         store.setPendingImport(series)
         return true
     }
 
+    val hasBeforeImport: StateFlow<Boolean> = store.hasBeforeImport
+
+    /** La collection remplacée par le dernier import, reproposée comme une sauvegarde. */
+    suspend fun loadBeforeImport(): Boolean = withContext(Dispatchers.IO) { store.loadBeforeImport() }
+
     /** Collection illisible : copie du fichier abîmé dans un fichier choisi par l'utilisateur. */
     suspend fun exportDamaged(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         val bytes = store.readDamaged() ?: return@withContext false
-        runCatching {
-            getApplication<Application>().contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
-        }.isSuccess
+        writeDocument(uri, bytes)
     }
 
     /** Collection illisible : repartir de zéro (choix confirmé par l'utilisateur). */
@@ -350,19 +356,6 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
             val bytes = resolver.openInputStream(uri)!!.use { it.readAtMost(SeriesRepository.MAX_BACKUP_BYTES) }
             SeriesRepository.fromJson(bytes.toString(Charsets.UTF_8))
         }.getOrNull()
-    }
-
-    /** Évite de charger en mémoire un gros fichier choisi par erreur. */
-    private fun InputStream.readAtMost(limit: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8 * 1024)
-        while (true) {
-            val n = read(buffer)
-            if (n == -1) break
-            out.write(buffer, 0, n)
-            if (out.size() > limit) throw IOException("Fichier trop volumineux")
-        }
-        return out.toByteArray()
     }
 
     /** La surveillance périodique suit la présence de séries surveillées, après les écritures en cours. */

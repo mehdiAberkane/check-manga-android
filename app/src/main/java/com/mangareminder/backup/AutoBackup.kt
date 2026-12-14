@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.mangareminder.R
 import com.mangareminder.UiMessage
+import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import java.io.IOException
 import java.time.LocalDate
@@ -111,20 +112,10 @@ object AutoBackup {
             return@withContext true
         }
         try {
-            val folderDoc = DocumentsContract.buildDocumentUriUsingTree(
-                folder,
-                DocumentsContract.getTreeDocumentId(folder),
-            )
-            val children = listChildren(context, folder)
-            val name = backupFileName(LocalDate.now())
-            val target = children[name]
-                ?: DocumentsContract.createDocument(context.contentResolver, folderDoc, "application/json", name)
-                ?: throw IOException("Création impossible")
-            context.contentResolver.openOutputStream(target, "wt")?.use { it.write(json.toByteArray()) }
-                ?: throw IOException("Écriture impossible")
-            backupsToDelete(children.keys + name).forEach { old ->
-                children[old]?.let { runCatching { DocumentsContract.deleteDocument(context.contentResolver, it) } }
-            }
+            val backups = SafFolder(context, folder)
+            val today = LocalDate.now()
+            writeBackup(backups, backupFileName(today), json.toByteArray())
+            backupsToDelete(backups.names(), today).forEach { backups.delete(it) }
             val now = System.currentTimeMillis()
             prefs(context).edit { putLong(KEY_LAST_SUCCESS, now) }
             _status.value = _status.value.copy(lastSuccess = now, lastError = null)
@@ -140,20 +131,58 @@ object AutoBackup {
     }
 
     /**
-     * Contenu de la sauvegarde automatique la plus récente : (nom du fichier, texte), ou null
-     * (pas de dossier, dossier vide ou inaccessible). Lecture seule.
+     * La sauvegarde automatique la plus récente qui soit valide : (nom du fichier, collection), ou null
+     * (pas de dossier, rien de lisible ou dossier inaccessible). Lecture seule.
      */
-    suspend fun readLatest(context: Context): Pair<String, String>? = withContext(Dispatchers.IO) {
+    suspend fun readLatest(context: Context): Pair<String, List<Series>>? = withContext(Dispatchers.IO) {
         val folder = _status.value.folder ?: return@withContext null
-        runCatching {
-            val children = listChildren(context, folder)
-            val name = latestBackupName(children.keys) ?: return@runCatching null
-            val text = context.contentResolver.openInputStream(children.getValue(name))?.use { input ->
-                val bytes = input.readBytes()
-                if (bytes.size > SeriesRepository.MAX_BACKUP_BYTES) null else bytes.toString(Charsets.UTF_8)
-            } ?: return@runCatching null
-            name to text
-        }.getOrNull()
+        runCatching { latestValidBackup(SafFolder(context, folder), LocalDate.now()) }.getOrNull()
+    }
+
+    private class SafFolder(private val context: Context, private val folder: Uri) : BackupFolder {
+        private val resolver = context.contentResolver
+        private val children = listChildren(context, folder).toMutableMap()
+
+        override fun names(): Set<String> = children.keys.toSet()
+
+        override fun read(name: String): ByteArray? = children[name]?.let { uri ->
+            runCatching {
+                resolver.openInputStream(uri)?.use { it.readAtMost(SeriesRepository.MAX_BACKUP_BYTES) }
+            }.getOrNull()
+        }
+
+        override fun write(name: String, bytes: ByteArray) {
+            val target = children[name] ?: create(name)
+            resolver.openOutputStream(target, "wt")?.use { it.write(bytes) }
+                ?: throw IOException("Écriture impossible")
+        }
+
+        private fun create(name: String): Uri {
+            val parent = DocumentsContract.buildDocumentUriUsingTree(
+                folder,
+                DocumentsContract.getTreeDocumentId(folder),
+            )
+            val uri = DocumentsContract.createDocument(resolver, parent, "application/json", name)
+                ?: throw IOException("Création impossible")
+            children[name] = uri
+            return uri
+        }
+
+        override fun delete(name: String): Boolean {
+            val uri = children[name] ?: return true
+            val deleted = runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+            if (deleted) children.remove(name)
+            return deleted
+        }
+
+        override fun rename(from: String, to: String): Boolean {
+            val uri = children[from] ?: return false
+            runCatching { DocumentsContract.renameDocument(resolver, uri, to) }
+            // Le fournisseur peut refuser, ou choisir un autre nom : on regarde ce qu'il a fait.
+            children.clear()
+            children.putAll(listChildren(context, folder))
+            return to in children && from !in children
+        }
     }
 
     /** Fichiers du dossier : nom -> adresse du document. */
