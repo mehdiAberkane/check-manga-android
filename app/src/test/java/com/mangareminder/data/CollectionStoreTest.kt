@@ -274,6 +274,20 @@ class CollectionStoreTest {
     }
 
     @Test
+    fun `collection remplacée par un import, reprise plus tard`() {
+        val s = store()
+        s.addSeries("Naruto", null)
+        val previous = s.series.value
+        assertFalse(s.hasBeforeImport.value)
+        s.setPendingImport(listOf(Series(7, "One Piece")))
+        s.confirmImport()
+        assertTrue(s.hasBeforeImport.value)
+        assertTrue(store().hasBeforeImport.value)
+        assertTrue(s.loadBeforeImport())
+        assertEquals(previous, s.pendingImport.value)
+    }
+
+    @Test
     fun `fusion d'une sauvegarde, annulable`() {
         val s = store()
         s.load()

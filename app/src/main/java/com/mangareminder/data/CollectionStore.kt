@@ -65,6 +65,11 @@ class CollectionStore(
     /** Passe à true si un ajout est refusé parce que la collection est au plafond. */
     val collectionFull: StateFlow<Boolean> = _collectionFull.asStateFlow()
 
+    private val _hasBeforeImport = MutableStateFlow(false)
+
+    /** Une collection remplacée par un import peut être reprise. */
+    val hasBeforeImport: StateFlow<Boolean> = _hasBeforeImport.asStateFlow()
+
     private val _pendingImport = MutableStateFlow<List<Series>?>(null)
 
     /** Sauvegarde lue, en attente de confirmation (survit à une rotation : gardée hors de l'écran). */
@@ -82,6 +87,7 @@ class CollectionStore(
         val result = repository.load()
         _series.value = sorted((result as? LoadResult.Ok)?.series.orEmpty())
         _unreadable.value = result is LoadResult.Unreadable
+        _hasBeforeImport.value = repository.hasBeforeImport
         _loaded.value = true
     }
 
@@ -204,9 +210,27 @@ class CollectionStore(
         val recovering = _unreadable.value
         _unreadable.value = false
         val previous = _series.value
+        // Sur le fil d'écriture, donc avant que la nouvelle collection ne soit écrite.
+        if (!recovering && previous.isNotEmpty()) keepBeforeImport(previous)
         update { series }
         // Depuis l'écran « collection illisible », il n'y a rien à quoi revenir.
         if (!recovering) _undo.value = UndoAction.Imported(previous, series.size)
+    }
+
+    private fun keepBeforeImport(previous: List<Series>) = saver.execute {
+        try {
+            repository.saveBeforeImport(previous)
+            _hasBeforeImport.value = true
+        } catch (e: IOException) {
+            _saveFailed.value = true
+        }
+    }
+
+    /** Propose (comme un import) la collection d'avant le dernier remplacement. */
+    fun loadBeforeImport(): Boolean {
+        val series = repository.readBeforeImport() ?: return false
+        _pendingImport.value = series
+        return true
     }
 
     /** Ajoute la sauvegarde en attente à la collection, sans rien retirer. */

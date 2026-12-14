@@ -59,6 +59,16 @@ class SeriesRepository(dir: File) {
     /** Contenu brut de series.json, ou null s'il n'existe pas. Ne met rien de côté (sauvegarde automatique). */
     fun readRaw(): String? = file.takeIf { it.exists() }?.readText()
 
+    private val beforeImport = File(dir, "series.before-import.json")
+
+    val hasBeforeImport: Boolean get() = beforeImport.exists()
+
+    /** Copie de la collection qu'un import va remplacer (une seule : la dernière). */
+    fun saveBeforeImport(series: List<Series>) = beforeImport.writeText(toJson(series))
+
+    /** null s'il n'y en a pas ou si elle ne se relit pas. */
+    fun readBeforeImport(): List<Series>? = runCatching { fromStorage(beforeImport.readText()) }.getOrNull()
+
     /** @throws IOException si la collection n'a pas pu être écrite. */
     fun save(series: List<Series>) {
         val tmp = File(file.parentFile, "series.json.tmp")

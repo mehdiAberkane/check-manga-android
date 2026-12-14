@@ -86,6 +86,8 @@ fun SeriesListScreen(
     onExport: suspend (Uri) -> Boolean,
     pendingImport: List<Series>?,
     onReadBackup: suspend (Uri) -> Boolean,
+    /** null : aucune collection d'avant import à reprendre. */
+    onRestoreBeforeImport: (() -> Unit)?,
     onConfirmImport: () -> Unit,
     onMergeImport: () -> Unit,
     onCancelImport: () -> Unit,
@@ -225,6 +227,15 @@ fun SeriesListScreen(
                                 importLauncher.launch(arrayOf("*/*"))
                             },
                         )
+                        if (onRestoreBeforeImport != null) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_before_import)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onRestoreBeforeImport()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
                             text = {
                                 Column {
