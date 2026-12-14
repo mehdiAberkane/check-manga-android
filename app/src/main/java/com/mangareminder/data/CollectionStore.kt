@@ -33,6 +33,7 @@ class CollectionStore(
     private val repository: SeriesRepository,
     private val saver: Executor,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val maxSeries: Int = SeriesRepository.MAX_SERIES,
     private val afterSaved: (List<Series>) -> Unit = {},
 ) {
     private val _loaded = MutableStateFlow(false)
@@ -55,6 +56,11 @@ class CollectionStore(
 
     /** Passe à true si une écriture échoue : les dernières modifications risquent d'être perdues. */
     val saveFailed: StateFlow<Boolean> = _saveFailed.asStateFlow()
+
+    private val _collectionFull = MutableStateFlow(false)
+
+    /** Passe à true si un ajout est refusé parce que la collection est au plafond. */
+    val collectionFull: StateFlow<Boolean> = _collectionFull.asStateFlow()
 
     private val _pendingImport = MutableStateFlow<List<Series>?>(null)
 
@@ -80,19 +86,36 @@ class CollectionStore(
         _saveFailed.value = false
     }
 
+    fun dismissCollectionFull() {
+        _collectionFull.value = false
+    }
+
     /** Après les écritures en attente (la tâche de fond relit series.json). */
     fun afterSave(action: () -> Unit) = saver.execute(action)
 
-    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long {
+    /** @return l'id de la série ajoutée, ou null si rien n'a été ajouté (valeurs invalides, collection pleine). */
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long? {
+        val name = validTitle(title, totalVolumes) ?: return null
+        if (!_loaded.value || _unreadable.value) return null
+        if (_series.value.size >= maxSeries) {
+            _collectionFull.value = true
+            return null
+        }
         // Deux ajouts dans la même milliseconde ne doivent pas partager un id.
-        val id = maxOf(clock(), (_series.value.maxOfOrNull { it.id } ?: 0) + 1)
+        val id = freeSeriesId(_series.value.mapTo(HashSet()) { it.id }, clock())
         val safeCover = cover?.takeIf { isSafeCoverUrl(it) }
-        update { it + Series(id = id, title = title, totalVolumes = totalVolumes, cover = safeCover) }
+        update { it + Series(id = id, title = name, totalVolumes = totalVolumes, cover = safeCover) }
         return id
     }
 
-    fun editSeries(id: Long, title: String, totalVolumes: Int?) = updateSeries(id) {
-        it.copy(title = title, totalVolumes = totalVolumes)
+    fun editSeries(id: Long, title: String, totalVolumes: Int?) {
+        val name = validTitle(title, totalVolumes) ?: return
+        updateSeries(id) { it.copy(title = name, totalVolumes = totalVolumes) }
+    }
+
+    /** Titre nettoyé, ou null si le titre ou le total ferait refuser le fichier à la relecture. */
+    private fun validTitle(title: String, totalVolumes: Int?): String? = title.trim().takeIf {
+        it.length in 1..SeriesRepository.MAX_TITLE_LENGTH && (totalVolumes == null || totalVolumes in 1..MAX_VOLUME)
     }
 
     /** @return true si la série est maintenant surveillée. */
@@ -190,7 +213,7 @@ class CollectionStore(
         if (!_loaded.value || _unreadable.value) return
         _pendingImport.value = null
         val previous = _series.value
-        update { mergeCollections(it, imported).series }
+        update { mergeCollections(it, imported, maxSeries).series }
         _undo.value = UndoAction.Merged(previous)
     }
 

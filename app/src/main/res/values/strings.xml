@@ -52,6 +52,11 @@
     <string name="import_merged">Sauvegarde fusionnée</string>
     <string name="action_replace">Remplacer</string>
     <string name="action_merge">Fusionner</string>
+    <string name="collection_full_title">Collection pleine</string>
+    <plurals name="collection_full_text">
+        <item quantity="one">La série n\'a pas été ajoutée : la collection est limitée à %d série.</item>
+        <item quantity="other">La série n\'a pas été ajoutée : la collection est limitée à %d séries.</item>
+    </plurals>
     <string name="save_error_title">Enregistrement impossible</string>
     <string name="save_error_text">Tes dernières modifications n\'ont pas pu être enregistrées sur le téléphone (stockage plein ?). Libère de la place, puis exporte ta collection pour ne rien perdre.</string>
     <string name="delete_title">Supprimer la série ?</string>
