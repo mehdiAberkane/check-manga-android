@@ -7,14 +7,14 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Lecture seule par défaut : seul le job « release » peut écrire (releases).
+# Lecture seule par défaut : seuls les jobs de publication peuvent écrire (releases).
 permissions:
   contents: read
 
 # Actions épinglées sur un commit (le tag est en commentaire) : un tag déplacé ne change pas
 # le code exécuté. Dependabot propose les mises à jour (.github/dependabot.yml).
 jobs:
-  # Tests et APK debug, sans aucun secret ni droit d'écriture : c'est le seul job des pull requests
+  # Tests et compilation, sans aucun secret ni droit d'écriture : tout ce qui exécute Gradle est ici
   # (check « build » exigé par la protection de main).
   build:
     runs-on: ubuntu-latest
@@ -54,6 +54,14 @@ jobs:
       - name: APK release non signé
         run: ./gradlew --no-daemon assembleRelease
 
+      # Signé ensuite par le job « sign », qui ne lance pas Gradle.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: release-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
       # Lu par dependency-submission.yml (graphe de dépendances).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -82,21 +90,18 @@ jobs:
           name: manga-reminder-debug
           path: app/build/outputs/apk/debug/app-debug.apk
 
-  # APK release signé et publication : seulement après un push sur main ou un tag v*, une fois
-  # les tests passés. La clé n'existe que dans ce job, le temps de la compilation.
-  release:
+  # Signature de l'APK compilé par « build » : ni Gradle, ni plugin, ni cache avec la clé présente.
+  # Seul main accède à l'environnement « release » et à ses secrets.
+  sign:
     needs: build
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Jamais interrompu : la release « latest » est supprimée puis recréée.
-    concurrency:
-      group: release-${{ github.ref }}
-      cancel-in-progress: false
-    # Environnement protégé : ses secrets ne sont accessibles qu'à main et aux tags v*.
+    timeout-minutes: 15
     environment: release
     permissions:
-      contents: write
+      contents: read
+      id-token: write
+      attestations: write
     env:
       # Empreinte publique du certificat release (CN=Mehdi, O=Manga Reminder).
       RELEASE_CERT_SHA256: df049f29f919327d1bf1c863d8782d3125a2e546745369e198bea2f08d110d5c
@@ -105,17 +110,147 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          distribution: temurin
-          java-version: "17"
+          name: release-unsigned
+          path: ${{ runner.temp }}/unsigned
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: ${{ runner.temp }}/sbom
+
+      # Les secrets ne sont exposés qu'à cette étape, et la clé est effacée à sa fin. Sans eux, on
+      # échoue : un APK non signé ne doit jamais être publié.
+      - name: Signer l'APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secrets de signature absents (voir README, Signature)."
+            exit 1
+          fi
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/zipalign" -P 16 -f 4 "$RUNNER_TEMP/unsigned/app-release-unsigned.apk" "$RUNNER_TEMP/aligned.apk"
+          trap 'rm -f "$RUNNER_TEMP/release.jks"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --min-sdk-version 26 --out manga-reminder.apk "$RUNNER_TEMP/aligned.apk"
+
+      - name: Vérifier la signature et décrire l'APK
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          # Une mauvaise clé dans les secrets donnerait un APK impossible à installer
+          # par-dessus la version du téléphone : on refuse de le publier.
+          # Le libellé du signataire varie selon la version de build-tools
+          # (« Signer #1 », « Signer (minSdkVersion=…) ») : on ne garde que l'empreinte,
+          # et il doit n'y en avoir qu'une.
+          certs=$("$apksigner" verify --verbose --print-certs --min-sdk-version 26 manga-reminder.apk)
+          cert=$(echo "$certs" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
+          if [ "$cert" != "$RELEASE_CERT_SHA256" ]; then
+            echo "$certs"
+            echo "::error::APK signé avec un certificat inattendu : ${cert:-aucune empreinte lue}."
+            exit 1
+          fi
+          if ! echo "$certs" | grep -q '^Verified using v2 scheme (APK Signature Scheme v2): true'; then
+            echo "$certs"
+            echo "::error::APK sans signature v2."
+            exit 1
+          fi
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          version_code=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts)
+          # SBOM CycloneDX des bibliothèques embarquées dans cet APK, publié à côté de lui.
+          cp "$RUNNER_TEMP/sbom/bom.json" manga-reminder.cdx.json
+          # version.json décrit l'APK de la release : l'app le lit pour savoir s'il existe
+          # une version plus récente et vérifier le fichier téléchargé.
+          jq -n \
+            --argjson versionCode "$version_code" \
+            --arg versionName "$version" \
+            --arg apk manga-reminder.apk \
+            --arg sha256 "$(sha256sum manga-reminder.apk | cut -d' ' -f1)" \
+            --arg commit "$GITHUB_SHA" \
+            '{versionCode: $versionCode, versionName: $versionName, apk: $apk, sha256: $sha256, commit: $commit}' \
+            > version.json
+
+      # Atteste que cet APK sort de ce workflow et de ce commit (gh attestation verify).
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: manga-reminder.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: manga-reminder-signed
+          path: |
+            manga-reminder.apk
+            manga-reminder.cdx.json
+            version.json
+          if-no-files-found: error
+
+  # Chaque push sur main remplace la pre-release « latest » (build de développement,
+  # jamais marquée comme dernière version) : lien de téléchargement fixe
+  # https://github.com/<owner>/<repo>/releases/download/latest/manga-reminder.apk
+  publish-latest:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Jamais interrompu : la release est supprimée puis recréée.
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: manga-reminder-signed
+
+      - name: Publier la version de développement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .versionName version.json)
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create latest manga-reminder.apk manga-reminder.cdx.json version.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Développement ($version, ${GITHUB_SHA::7})" \
+            --notes "Build de développement, compilé automatiquement depuis le commit $GITHUB_SHA."
+
+  # Les tags vX.Y sont les versions stables : la plus récente est la release « Latest » que l'app
+  # interroge. Le tag ne recompile ni ne signe rien : il publie l'APK déjà signé par main pour ce
+  # commit, après accord sur l'environnement « stable » (qui n'a aucun secret).
+  publish-stable:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: stable
+    concurrency:
+      group: publish-stable
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Contrôler que le tag est sur main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Le commit du tag $GITHUB_REF_NAME n'est pas sur main : rien n'est publié."
+            exit 1
+          fi
 
       # Une version publiée doit pouvoir être reconnue par l'app : tag = v<versionName>
       # et versionCode strictement supérieur à celui de la version stable précédente.
       - name: Contrôler la version du tag
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -136,104 +271,35 @@ jobs:
             echo "Pas de version stable précédente avec version.json : contrôle du versionCode ignoré."
           fi
 
-      # Les secrets ne sont exposés qu'à cette étape. Sans eux, on échoue : un APK debug
-      # ne doit jamais être publié.
-      - name: Préparer la signature release
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secrets de signature absents (voir README, Signature)."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          cat > keystore.properties <<PROPS
-          storeFile=$RUNNER_TEMP/release.jks
-          storePassword=$KEYSTORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          PROPS
-
-      - name: Compiler l'APK release et son SBOM
-        run: ./gradlew --no-daemon assembleRelease :app:cyclonedxDirectBom
-
-      - name: Nettoyer la clé
-        if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
-
-      - name: Vérifier la signature et décrire l'APK
-        run: |
-          apk=app/build/outputs/apk/release/app-release.apk
-          # Une mauvaise clé dans les secrets donnerait un APK impossible à installer
-          # par-dessus la version du téléphone : on refuse de le publier.
-          # Le libellé du signataire varie selon la version de build-tools
-          # (« Signer #1 », « Signer (minSdkVersion=…) ») : on ne garde que l'empreinte,
-          # et il doit n'y en avoir qu'une.
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
-          certs=$("$apksigner" verify --print-certs "$apk")
-          cert=$(echo "$certs" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
-          if [ "$cert" != "$RELEASE_CERT_SHA256" ]; then
-            echo "$certs"
-            echo "::error::APK signé avec un certificat inattendu : ${cert:-aucune empreinte lue}."
-            exit 1
-          fi
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          version_code=$(sed -n 's/.*versionCode = \([0-9][0-9]*\).*/\1/p' app/build.gradle.kts)
-          case "$GITHUB_REF" in
-            refs/tags/v*) apk_name="manga-reminder-$version.apk" ;;
-            *) apk_name="manga-reminder.apk" ;;
-          esac
-          cp "$apk" "$apk_name"
-          # SBOM CycloneDX des bibliothèques embarquées dans cet APK, publié à côté de lui.
-          sbom_name="${apk_name%.apk}.cdx.json"
-          cp app/build/reports/cyclonedx-direct/bom.json "$sbom_name"
-          # version.json décrit l'APK de la release : l'app le lit pour savoir s'il existe
-          # une version plus récente et vérifier le fichier téléchargé.
-          jq -n \
-            --argjson versionCode "$version_code" \
-            --arg versionName "$version" \
-            --arg apk "$apk_name" \
-            --arg sha256 "$(sha256sum "$apk_name" | cut -d' ' -f1)" \
-            --arg commit "$GITHUB_SHA" \
-            '{versionCode: $versionCode, versionName: $versionName, apk: $apk, sha256: $sha256, commit: $commit}' \
-            > version.json
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          echo "APK_NAME=$apk_name" >> "$GITHUB_ENV"
-          echo "SBOM_NAME=$sbom_name" >> "$GITHUB_ENV"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: manga-reminder-${{ env.VERSION }}
-          path: |
-            ${{ env.APK_NAME }}
-            ${{ env.SBOM_NAME }}
-            version.json
-
-      # Chaque push sur main remplace la pre-release « latest » (build de développement,
-      # jamais marquée comme dernière version) : lien de téléchargement fixe
-      # https://github.com/<owner>/<repo>/releases/download/latest/manga-reminder.apk
-      - name: Publier la version de développement
-        if: github.ref == 'refs/heads/main'
+      # La compilation de main peut encore tourner si le tag suit de près la fusion : on attend.
+      - name: Récupérer l'APK signé par main
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest "$APK_NAME" "$SBOM_NAME" version.json \
-            --target "$GITHUB_SHA" \
-            --prerelease --latest=false \
-            --title "Développement ($VERSION, ${GITHUB_SHA::7})" \
-            --notes "Build de développement, compilé automatiquement depuis le commit $GITHUB_SHA."
+          for _ in $(seq 40); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-apk.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push")
+            for id in $(echo "$runs" | jq -r '.workflow_runs[].id'); do
+              if gh run download "$id" --repo "$GITHUB_REPOSITORY" --name manga-reminder-signed --dir signed 2>/dev/null; then
+                exit 0
+              fi
+            done
+            if [ "$(echo "$runs" | jq '[.workflow_runs[] | select(.status != "completed")] | length')" = 0 ]; then
+              break
+            fi
+            sleep 30
+          done
+          echo "::error::Aucun APK signé par main pour ce commit. Relancer d'abord sa compilation sur main."
+          exit 1
 
-      # Les tags vX.Y sont les versions stables : la plus récente est la release « Latest »
-      # que l'app interroge (GET /repos/<owner>/<repo>/releases/latest).
       - name: Publier la version taguée
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$APK_NAME" "$SBOM_NAME" version.json \
+          version=${GITHUB_REF_NAME#v}
+          apk="manga-reminder-$version.apk"
+          cp signed/manga-reminder.apk "$apk"
+          cp signed/manga-reminder.cdx.json "manga-reminder-$version.cdx.json"
+          jq --arg apk "$apk" '.apk = $apk' signed/version.json > version.json
+          gh release create "$GITHUB_REF_NAME" "$apk" "manga-reminder-$version.cdx.json" version.json \
             --latest \
             --title "Manga Reminder $GITHUB_REF_NAME" --generate-notes

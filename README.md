@@ -190,12 +190,24 @@ Le workflow `.github/workflows/build-apk.yml` compile l'APK à chaque push, pull
 - **Pull request** et lancement manuel : tests et APK **debug** en artefact du run (onglet *Actions*),
   sans secret ni publication.
 
-Le workflow a deux jobs :
+Les jobs :
 
-- `build` (tous les événements) : tests unitaires et APK debug, en lecture seule, sans aucun secret.
-  C'est le check exigé par la protection de `main`.
-- `release` (push sur `main` ou tag `v*`, après `build`) : APK release signé et publication. Lui seul a le
-  droit d'écrire dans les releases et accède à la clé, via l'environnement protégé `release`.
+- `build` (tous les événements) : tests, APK debug et APK release **non signé**, en lecture seule, sans
+  aucun secret. Tout ce qui lance Gradle est là. C'est le check exigé par la protection de `main`.
+- `sign` (push sur `main`) : aligne et signe cet APK avec `zipalign` et `apksigner`, sans Gradle ni cache,
+  vérifie le certificat et la signature v2, et atteste sa provenance. Lui seul accède à la clé, via
+  l'environnement `release`, réservé à `main`.
+- `publish-latest` (après `sign`) : remplace la pre-release `latest`.
+- `publish-stable` (tag `v*`) : attend un accord sur l'environnement `stable` (onglet *Actions*,
+  *Review deployments*), vérifie que le commit est sur `main`, puis publie l'APK que `main` a déjà signé
+  pour ce commit (artefact gardé 90 jours).
+
+Les tags `v*` sont protégés par des rulesets : seul un administrateur les crée, personne ne les déplace
+ni ne les supprime. Pour vérifier qu'un APK téléchargé sort bien de ce dépôt :
+
+```bash
+gh attestation verify manga-reminder.apk --repo mehdiAberkane/check-manga-android
+```
 
 Les actions sont épinglées sur un SHA de commit ; Dependabot (`.github/dependabot.yml`) propose leurs
 mises à jour.
@@ -213,8 +225,8 @@ compilation ne sont pas dans ce graphe.
 Le workflow `.github/workflows/codeql.yml` analyse le code Kotlin avec CodeQL (analyse statique, SAST) sur
 chaque pull request, chaque push sur `main` et chaque lundi. Il compile l'APK debug pour que CodeQL observe
 la compilation, sans secret ni publication. Les alertes sont dans l'onglet *Security > Code scanning* du
-dépôt. Ce n'est pas un check exigé par la protection de `main` : une alerte n'empêche pas la fusion, il faut
-la consulter.
+dépôt. Le check `analyze` est exigé par la protection de `main` : une analyse en échec bloque la fusion, mais
+une alerte trouvée par une analyse réussie ne bloque pas, il faut la consulter.
 
 Chaque release contient aussi son **SBOM** au format CycloneDX (`manga-reminder-X.Y.cdx.json`, ou
 `manga-reminder.cdx.json` pour la pre-release `latest`) : la liste des bibliothèques embarquées dans l'APK et
@@ -264,7 +276,7 @@ Les pull requests et les lancements manuels produisent un APK **debug** (clé je
 par-dessus), uniquement en artefact : ils n'ont jamais accès à la clé.
 
 Secrets à créer dans l'environnement `release` (*Settings > Environments > release*), qui n'est
-accessible qu'à `main` et aux tags `v*` :
+accessible qu'à `main` :
 
 | Secret              | Valeur                                        |
 |---------------------|-----------------------------------------------|
