@@ -11,10 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
-
 # Actions épinglées sur un commit (le tag est en commentaire) : un tag déplacé ne change pas
 # le code exécuté. Dependabot propose les mises à jour (.github/dependabot.yml).
 jobs:
@@ -22,6 +18,11 @@ jobs:
   # (check « build » exigé par la protection de main).
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Seule une pull request annule sa compilation précédente.
+    concurrency:
+      group: build-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +36,9 @@ jobs:
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Seul main écrit dans le cache : le dépôt a un quota.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       # Code mal formaté (ktlint) : la pull request ne peut pas être fusionnée.
       - name: Formatage du code
@@ -44,6 +48,18 @@ jobs:
       # Le SBOM n'est publié que par le job release ; le générer ici le teste dès la pull request.
       - name: Lint, tests unitaires avec couverture, APK debug et SBOM
         run: ./gradlew --no-daemon lintDebug createDebugUnitTestCoverageReport assembleDebug :app:cyclonedxDirectBom
+
+      # Version de publication (R8, ressources réduites), sans la clé : APK non signé, jamais
+      # publié. Une règle R8 cassée se voit avant la fusion et non après.
+      - name: APK release non signé
+        run: ./gradlew --no-daemon assembleRelease
+
+      # Lu par dependency-submission.yml (graphe de dépendances).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: app/build/reports/cyclonedx-direct/bom.json
+          if-no-files-found: error
 
       - name: Résumé de la couverture
         if: always()
@@ -72,6 +88,11 @@ jobs:
     needs: build
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Jamais interrompu : la release « latest » est supprimée puis recréée.
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
     # Environnement protégé : ses secrets ne sont accessibles qu'à main et aux tags v*.
     environment: release
     permissions:

@@ -1,0 +1,25 @@
+name: Revue des dépendances
+
+# Signale sur la pull request une bibliothèque ajoutée ou mise à jour vers une version vulnérable.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Le graphe de la pull request arrive après sa compilation (dependency-submission.yml) :
+      # l'action l'attend.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 900

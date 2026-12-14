@@ -21,6 +21,7 @@ jobs:
   analyze:
     # Pas de secret ici : analyse du code seulement, aucune signature ni publication.
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       security-events: write

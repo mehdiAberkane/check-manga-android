@@ -200,6 +200,14 @@ Le workflow a deux jobs :
 Les actions sont épinglées sur un SHA de commit ; Dependabot (`.github/dependabot.yml`) propose leurs
 mises à jour.
 
+### Contrôles avant fusion et dépendances
+
+`main` n'accepte une pull request que si les checks `build` (tests, lint, APK debug, APK release non
+signé) et `analyze` (CodeQL) réussissent. Les bibliothèques de l'APK, lues dans le SBOM, sont envoyées au
+graphe de dépendances de GitHub (`dependency-submission.yml`) : Dependabot alerte sur les versions
+vulnérables, et `dependency-review.yml` les signale sur la pull request (check non exigé). Les outils de
+compilation ne sont pas dans ce graphe.
+
 ### Analyse de code (CodeQL)
 
 Le workflow `.github/workflows/codeql.yml` analyse le code Kotlin avec CodeQL (analyse statique, SAST) sur
