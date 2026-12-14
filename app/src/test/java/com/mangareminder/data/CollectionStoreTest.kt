@@ -2,6 +2,7 @@ package com.mangareminder.data
 
 import java.io.File
 import java.util.concurrent.Executor
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -286,6 +287,50 @@ class CollectionStoreTest {
         assertTrue(s.loadBeforeImport())
         assertEquals(previous, s.pendingImport.value)
     }
+
+    @Test
+    fun `deux modifications concurrentes sont toutes deux conservées`() {
+        val s = store()
+        val id = s.addSeries("Naruto", null)!!
+        val threads = listOf(1..200, 201..400).map { volumes ->
+            thread { volumes.forEach { s.addVolumes(id, setOf(it)) } }
+        }
+        threads.forEach { it.join() }
+        assertEquals((1..400).toSet(), s.series.value.single().ownedVolumes)
+        assertEquals(LoadResult.Ok(s.series.value), reload())
+    }
+
+    @Test
+    fun `repartir de zéro ou importer laisse toujours le fichier d'origine`() {
+        val actions = listOf<(CollectionStore) -> Unit>(
+            { it.startEmpty() },
+            {
+                it.setPendingImport(listOf(Series(1, "One Piece")))
+                it.confirmImport()
+            },
+        )
+        actions.forEach { action ->
+            tmp.root.listFiles()!!.forEach { it.delete() }
+            File(tmp.root, "series.json").writeText("pas du json")
+            val s = store()
+            // Comme si la copie faite au chargement avait échoué.
+            copies().forEach { it.delete() }
+            action(s)
+            s.addSeries("Naruto", null)
+            assertEquals("pas du json", copies().single().readText())
+        }
+    }
+
+    @Test
+    fun `une erreur après l'écriture ne remonte pas`() {
+        val s = CollectionStore(SeriesRepository(tmp.root), direct, afterSaved = { error("widget") })
+        s.load()
+        s.addSeries("Naruto", null)
+        assertFalse(s.saveFailed.value)
+        assertEquals(LoadResult.Ok(s.series.value), reload())
+    }
+
+    private fun copies() = tmp.root.listFiles()!!.filter { it.name.startsWith(SeriesRepository.CORRUPT_PREFIX) }
 
     @Test
     fun `fusion d'une sauvegarde, annulable`() {

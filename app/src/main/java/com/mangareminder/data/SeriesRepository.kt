@@ -3,6 +3,7 @@ package com.mangareminder.data
 import android.content.Context
 import com.mangareminder.releases.isSafeCoverUrl
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -49,11 +50,30 @@ class SeriesRepository(dir: File) {
      */
     private fun setAsideCorrupt() {
         runCatching {
-            val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))
-            file.copyTo(File(file.parentFile, "$CORRUPT_PREFIX$stamp"), overwrite = true)
+            file.copyTo(corruptCopy(), overwrite = true)
         }
+        pruneCorruptCopies()
+    }
+
+    private fun corruptCopy(): File {
+        val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))
+        return File(file.parentFile, "$CORRUPT_PREFIX$stamp")
+    }
+
+    private fun pruneCorruptCopies() {
         val names = file.parentFile?.list()?.toList().orEmpty()
         corruptCopiesToDelete(names).forEach { File(file.parentFile, it).delete() }
+    }
+
+    /**
+     * Avant de remplacer un fichier illisible : on le renomme. Contrairement à la copie faite au
+     * chargement, cela marche même si son contenu ne peut pas être lu.
+     * @throws IOException si le fichier n'a pas pu être mis de côté ; il ne faut alors rien écrire.
+     */
+    fun moveAsideCorrupt() {
+        if (!file.exists()) return
+        Files.move(file.toPath(), corruptCopy().toPath(), StandardCopyOption.REPLACE_EXISTING)
+        pruneCorruptCopies()
     }
 
     /** Contenu brut de series.json, ou null s'il n'existe pas. Ne met rien de côté (sauvegarde automatique). */
@@ -64,18 +84,25 @@ class SeriesRepository(dir: File) {
     val hasBeforeImport: Boolean get() = beforeImport.exists()
 
     /** Copie de la collection qu'un import va remplacer (une seule : la dernière). */
-    fun saveBeforeImport(series: List<Series>) = beforeImport.writeText(toJson(series))
+    fun saveBeforeImport(series: List<Series>) = writeDurably(beforeImport, toJson(series))
 
     /** null s'il n'y en a pas ou si elle ne se relit pas. */
     fun readBeforeImport(): List<Series>? = runCatching { fromStorage(beforeImport.readText()) }.getOrNull()
 
     /** @throws IOException si la collection n'a pas pu être écrite. */
-    fun save(series: List<Series>) {
-        val tmp = File(file.parentFile, "series.json.tmp")
-        tmp.writeText(toJson(series))
-        // Remplacement atomique : series.json est soit l'ancienne, soit la nouvelle version.
+    fun save(series: List<Series>) = writeDurably(file, toJson(series))
+
+    private fun writeDurably(target: File, text: String) {
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        FileOutputStream(tmp).use {
+            it.write(text.toByteArray())
+            it.flush()
+            // Sur le disque avant le renommage : après une coupure, pas de fichier vide à la place.
+            it.fd.sync()
+        }
+        // Remplacement atomique : le fichier est soit l'ancienne, soit la nouvelle version.
         // (File.renameTo ne remplace pas un fichier existant sur toutes les plateformes.)
-        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 
     companion object {
