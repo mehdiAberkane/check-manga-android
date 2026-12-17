@@ -14,19 +14,23 @@ import com.mangareminder.R
 import com.mangareminder.backup.AutoBackup
 import com.mangareminder.backup.BackupStatus
 import com.mangareminder.backup.readAtMost
+import com.mangareminder.data.BatchEntry
 import com.mangareminder.data.CsvLabels
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
+import com.mangareminder.data.ScanBatch
 import com.mangareminder.data.ScanMatch
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesDetails
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.UndoAction
+import com.mangareminder.data.batchEntryFor
 import com.mangareminder.data.collectionCsv
 import com.mangareminder.data.enumOrDefault
 import com.mangareminder.data.matchScannedBook
 import com.mangareminder.data.normalizeIsbn
 import com.mangareminder.data.parseIsbnLookup
+import com.mangareminder.data.volumesToUndo
 import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.GOOGLE_BOOKS_HOSTS
 import com.mangareminder.releases.GoogleBooksKeyStore
@@ -51,6 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -260,6 +265,59 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissScan() {
         _scan.value = null
+    }
+
+    private val _batch = MutableStateFlow<ScanBatch?>(null)
+
+    /** Scan en série : tomes scannés à la suite ; le récapitulatif s'affiche quand le scanner se ferme. */
+    val batch: StateFlow<ScanBatch?> = _batch.asStateFlow()
+
+    fun startBatch() {
+        _scan.value = null
+        _batch.value = ScanBatch()
+    }
+
+    /** Scanner fermé (ou indisponible) : fin du scan, le récapitulatif apparaît. */
+    fun endBatchScan() {
+        _batch.update { it?.copy(scanning = false) }
+    }
+
+    /** Code lu pendant un scan en série : cherché en arrière-plan, le scanner se rouvre aussitôt. */
+    fun batchCode(raw: String) {
+        if (_batch.value == null) return
+        val isbn = normalizeIsbn(raw)
+        if (isbn == null) {
+            _batch.update { it?.withEntry(BatchEntry.Unrecognized(raw.take(20))) }
+            return
+        }
+        _batch.update { it?.copy(pending = it.pending + 1) }
+        viewModelScope.launch {
+            val title = withContext(Dispatchers.IO) {
+                runCatching {
+                    parseIsbnLookup(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
+                }
+            }
+            // Récapitulatif fermé entre-temps : rien n'est ajouté.
+            if (_batch.value == null) return@launch
+            val entry = title.getOrNull()?.let { found ->
+                // Rapprochement et ajout au même instant : deux fois le même tome ne s'ajoute qu'une fois.
+                batchEntryFor(matchScannedBook(series.value, found), isbn).also {
+                    if (it is BatchEntry.Added) addVolumes(it.seriesId, setOf(it.volume))
+                }
+            } ?: BatchEntry.Unrecognized(isbn)
+            _batch.update { it?.withEntry(entry)?.copy(pending = (it.pending - 1).coerceAtLeast(0)) }
+        }
+    }
+
+    /** Retire les tomes ajoutés par le scan en série, puis ferme le récapitulatif. */
+    fun undoBatch() {
+        val batch = _batch.value ?: return
+        volumesToUndo(batch).forEach { (id, volumes) -> store.removeVolumes(id, volumes) }
+        _batch.value = null
+    }
+
+    fun dismissBatch() {
+        _batch.value = null
     }
 
     fun dismissSaveError() = store.dismissSaveError()

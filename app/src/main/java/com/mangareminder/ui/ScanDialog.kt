@@ -1,11 +1,14 @@
 package com.mangareminder.ui
 
 import android.content.Context
+import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mangareminder.R
+import com.mangareminder.data.ScanBatch
 import com.mangareminder.data.ScanMatch
 import com.mangareminder.data.normalizeIsbn
 
@@ -129,4 +134,43 @@ private fun ManualIsbn(state: ScanState.Manual, onIsbn: (String) -> Unit) {
             Text(stringResource(R.string.scan_search))
         }
     }
+}
+
+/** Récapitulatif d'un scan en série : tomes ajoutés, déjà possédés, non reconnus, et annulation de l'ensemble. */
+@Composable
+fun BatchSummaryDialog(batch: ScanBatch, onUndo: () -> Unit, onDone: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(stringResource(R.string.batch_title)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                if (batch.entries.isEmpty() && batch.pending == 0) Text(stringResource(R.string.batch_empty))
+                if (batch.pending > 0) {
+                    Text(pluralStringResource(R.plurals.batch_pending, batch.pending, batch.pending))
+                }
+                BatchSection(R.plurals.batch_added, batch.added.map { "${it.title}, ${it.volume}" })
+                BatchSection(R.plurals.batch_owned, batch.alreadyOwned.map { "${it.title}, ${it.volume}" })
+                BatchSection(R.plurals.batch_unrecognized, batch.unrecognized.map { it.label })
+            }
+        },
+        confirmButton = { TextButton(onClick = onDone) { Text(stringResource(R.string.action_ok)) } },
+        dismissButton = if (batch.added.isNotEmpty()) {
+            { TextButton(onClick = onUndo) { Text(stringResource(R.string.batch_undo)) } }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun BatchSection(@PluralsRes title: Int, lines: List<String>) {
+    if (lines.isEmpty()) return
+    Text(
+        pluralStringResource(title, lines.size, lines.size),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }

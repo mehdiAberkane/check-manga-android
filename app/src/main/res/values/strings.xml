@@ -199,6 +199,30 @@
     <string name="shopping_new_upcoming">%1$d (paraît le %2$s)</string>
     <string name="shopping_new_published">%1$d (paru le %2$s)</string>
     <string name="menu_scan">Scanner un tome</string>
+    <string name="menu_scan_batch">Scanner plusieurs tomes</string>
+    <string name="batch_title">Scan en série</string>
+    <string name="batch_empty">Aucun tome scanné.</string>
+    <string name="batch_undo">Tout annuler</string>
+    <plurals name="batch_pending">
+        <item quantity="one">%d recherche en cours…</item>
+        <item quantity="many">%d recherches en cours…</item>
+        <item quantity="other">%d recherches en cours…</item>
+    </plurals>
+    <plurals name="batch_added">
+        <item quantity="one">%d tome ajouté</item>
+        <item quantity="many">%d tomes ajoutés</item>
+        <item quantity="other">%d tomes ajoutés</item>
+    </plurals>
+    <plurals name="batch_owned">
+        <item quantity="one">%d tome déjà possédé</item>
+        <item quantity="many">%d tomes déjà possédés</item>
+        <item quantity="other">%d tomes déjà possédés</item>
+    </plurals>
+    <plurals name="batch_unrecognized">
+        <item quantity="one">%d livre non reconnu</item>
+        <item quantity="many">%d livres non reconnus</item>
+        <item quantity="other">%d livres non reconnus</item>
+    </plurals>
     <string name="scan_title">Tome scanné</string>
     <string name="scan_looking">Recherche de l\'ISBN %1$s…</string>
     <string name="scan_book">« %1$s »</string>
