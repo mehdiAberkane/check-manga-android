@@ -29,6 +29,9 @@ android {
         targetSdk = 36
         versionCode = 9
         versionName = "1.8"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Un test qui échoue ne doit pas laisser de données à celui d'après (voir testOptions).
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
 
     signingConfigs {
@@ -44,6 +47,9 @@ android {
 
     buildTypes {
         debug {
+            // Autre application que celle du téléphone (com.mangareminder) : les tests sur émulateur
+            // désinstallent la leur à la fin, ce qui effacerait la collection de la vraie.
+            applicationIdSuffix = ".debug"
             // Couverture des tests unitaires (JaCoCo intégré à AGP) : createDebugUnitTestCoverageReport.
             enableUnitTestCoverage = true
         }
@@ -65,6 +71,11 @@ android {
         // Tout avertissement fait échouer la compilation (CI comprise) ; exceptions dans app/lint.xml.
         warningsAsErrors = true
         abortOnError = true
+    }
+
+    testOptions {
+        // Chaque test dans un processus neuf, données effacées : la collection est un singleton par processus.
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     buildFeatures {
@@ -103,4 +114,12 @@ dependencies {
     testImplementation(libs.junit)
     // org.json d'android.jar n'est qu'un bouchon en tests JVM.
     testImplementation(libs.json)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // Remplace le sélecteur de fichiers du système par un fichier de test (export et import).
+    androidTestImplementation(libs.androidx.test.espresso.intents)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

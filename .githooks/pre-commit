@@ -1,0 +1,21 @@
+#!/bin/sh
+# Tests sur émulateur avant un commit qui touche au code : s'ils échouent, le commit est arrêté.
+# Activation (une fois par clone) : git config core.hooksPath .githooks
+# Sauter : SKIP_UI_TESTS=1 git commit ... (ou git commit --no-verify).
+# Les tests lisent les fichiers du dossier de travail, pas seulement ce qui est indexé.
+[ "${SKIP_UI_TESTS:-}" = "1" ] && exit 0
+
+# Un commit qui ne change ni le code ni la compilation (documentation, CI) ne lance rien.
+if ! git diff --cached --name-only | grep -qE '^(app/src/|app/build\.gradle\.kts$|app/proguard-rules\.pro$|build\.gradle\.kts$|settings\.gradle\.kts$|gradle/libs\.versions\.toml$)'; then
+    exit 0
+fi
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "Tests sur émulateur (plusieurs minutes)..."
+if ! sh scripts/ui-tests.sh; then
+    echo "" >&2
+    echo "Commit arrêté : un test sur émulateur a échoué ou n'a pas pu tourner." >&2
+    echo "Rapport : app/build/reports/androidTests/connected/debug/index.html" >&2
+    echo "Corriger puis recommencer, ou sauter avec SKIP_UI_TESTS=1 (commit sans code à tester)." >&2
+    exit 1
+fi

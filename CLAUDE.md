@@ -50,6 +50,7 @@ Les seuls déplacements permis à l'agent : « À faire » → « En cours » �
 - Versions des plugins et bibliothèques dans `gradle/libs.versions.toml`. Les PR Dependabot `gradle` échouent en CI tant que `verification-metadata.xml` n'est pas régénéré : le faire sur leur branche.
 - Dépendances vérifiées par `gradle/verification-metadata.xml` : toute mise à jour de dépendance ou de plugin régénère ce fichier, avec les variantes Linux et macOS d'`aapt2` (procédure dans le README).
 - Tests unitaires dans `app/src/test` (JUnit 4). Toute logique pure modifiée ou ajoutée vient avec ses tests dans la même pull request.
+- Tests sur émulateur dans `app/src/androidTest` (Compose), lancés par `scripts/ui-tests.sh` sur l'émulateur `manga_reminder_test` et par le hook `.githooks/pre-commit` (à activer : `git config core.hooksPath .githooks`). Un test qui échoue arrête le commit : corriger, puis recommencer. **Jamais sur le téléphone** (les tests désinstallent l'application testée). Un écran ou un parcours modifié vient avec son test dans la même pull request. Sauter le hook (`SKIP_UI_TESTS=1`) seulement pour un commit sans code à tester.
 - CI : `.github/workflows/build-apk.yml` sur chaque pull request et sur `main`. Ne fusionner une pull request que si la CI est verte.
 - Chaque push sur `main` republie la release `latest` ; les tags `vX.Y` publient une release versionnée.
 
