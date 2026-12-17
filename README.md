@@ -168,7 +168,7 @@ en lieu sûr : sans eux, impossible de publier une mise à jour installable par-
 Après une mise à jour de dépendance ou de plugin, régénérer ce fichier :
 
 ```bash
-./gradlew --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleRelease
+./gradlew --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
 ```
 
 `aapt2` est un artefact propre à chaque système : Gradle n'enregistre que celui de la machine. Ajouter à
@@ -181,11 +181,55 @@ que la compilation locale ne télécharge pas. Pour les enregistrer d'un coup, r
 vide (PowerShell) :
 
 ```powershell
-$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleRelease; Remove-Item Env:GRADLE_USER_HOME
+$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease; Remove-Item Env:GRADLE_USER_HOME
 ```
 
 S'il en manque encore, le log de la CI indique « Dependency verification failed » avec le nom des
 fichiers, à ajouter après vérification contre le `.sha1` du dépôt Maven.
+
+## Tests sur émulateur
+
+Les tests unitaires (`app/src/test`) ne couvrent que la logique pure. Les tests de `app/src/androidTest`
+lancent l'application sur un émulateur Android et la pilotent comme un utilisateur (Compose) : ajouter
+une série, cocher des tomes, chercher, supprimer puis annuler, collection illisible, liste à acheter,
+statistiques. Chaque test part d'une application neuve (orchestrateur AndroidX, données effacées).
+
+L'application testée est `com.mangareminder.debug` (suffixe de la variante debug) : ce n'est pas celle du
+téléphone. **Ne jamais lancer ces tests sur un téléphone réel** : Gradle désinstalle l'application testée
+à la fin. `scripts/ui-tests.sh` ne vise qu'un émulateur, le démarre s'il n'y en a pas (puis l'arrête) et
+lit le SDK dans `ANDROID_HOME` ou `local.properties`.
+
+Créer l'émulateur une fois (image système Android 16 à installer avant avec `sdkmanager`, accélération
+matérielle : WHPX ou Hyper-V sous Windows, KVM sous Linux) :
+
+```bash
+sdkmanager "system-images;android-36;google_apis;x86_64"
+avdmanager create avd -n manga_reminder_test -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+```
+
+Lancer les tests (environ 5 minutes, un peu plus si l'émulateur doit démarrer) :
+
+```bash
+scripts/ui-tests.sh
+```
+
+### Avant chaque commit
+
+Un hook Git lance ces tests avant tout commit qui touche au code (`app/src`, les fichiers de
+compilation) : s'ils échouent, le commit est arrêté, on corrige puis on recommence. À activer une fois
+par clone :
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Un commit de documentation ou de CI ne lance rien. Pour sauter les tests (à éviter) :
+`SKIP_UI_TESTS=1 git commit ...` ou `git commit --no-verify`. Le hook teste le dossier de travail, pas
+seulement ce qui est indexé. La CI ne lance pas d'émulateur : elle compile seulement les tests
+(`assembleDebugAndroidTest`) pour qu'ils ne se périment pas.
+
+Hors de ces tests : le scanner de codes-barres (services Play), les sélecteurs de fichiers et de dossier
+(Drive) et le widget restent à essayer à la main sur le téléphone.
 
 ## Formatage du code
 

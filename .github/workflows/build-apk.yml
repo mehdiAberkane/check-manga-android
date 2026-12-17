@@ -47,7 +47,7 @@ jobs:
       # createDebugUnitTestCoverageReport lance les tests unitaires et mesure leur couverture (JaCoCo).
       # Le SBOM n'est publié que par le job release ; le générer ici le teste dès la pull request.
       - name: Lint, tests unitaires avec couverture, APK debug et SBOM
-        run: ./gradlew --no-daemon lintDebug createDebugUnitTestCoverageReport assembleDebug :app:cyclonedxDirectBom
+        run: ./gradlew --no-daemon lintDebug createDebugUnitTestCoverageReport assembleDebug assembleDebugAndroidTest :app:cyclonedxDirectBom
 
       # Version de publication (R8, ressources réduites), sans la clé : APK non signé, jamais
       # publié. Une règle R8 cassée se voit avant la fusion et non après.
