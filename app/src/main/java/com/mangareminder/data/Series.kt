@@ -41,15 +41,26 @@ data class Series(
     val location: String? = null,
     /** Envie : série qu'on veut commencer sans en posséder aucun tome ; hors des statistiques et des achats. */
     val wish: Boolean = false,
+    /** Prix d'un tome, en centimes, ou null : inconnu. */
+    val price: Int? = null,
+    /** Prix propres à certains tomes (édition spéciale, promotion), en centimes ; ils l'emportent sur [price]. */
+    val volumePrices: Map<Int, Int> = emptyMap(),
+    /** Mois d'achat (« 2026-12 ») des tomes cochés dans l'app, parmi les tomes possédés. */
+    val bought: Map<Int, String> = emptyMap(),
 ) {
-    val details: SeriesDetails get() = SeriesDetails(
-        status,
-        rating,
-        comment,
-        location,
-        wish,
-        canWish = ownedVolumes.isEmpty(),
-    )
+    val details: SeriesDetails
+        get() = SeriesDetails(
+            status,
+            rating,
+            comment,
+            location,
+            wish,
+            canWish = ownedVolumes.isEmpty(),
+            price = price,
+        )
+
+    /** Prix du tome : le sien s'il en a un, sinon celui de la série ; null si aucun n'est connu. */
+    fun priceOf(volume: Int): Int? = volumePrices[volume] ?: price
 
     fun withDetails(details: SeriesDetails): Series = copy(
         status = details.status,
@@ -58,11 +69,24 @@ data class Series(
         location = details.location,
         // Une série dont on possède un tome n'est plus une envie.
         wish = details.wish && ownedVolumes.isEmpty(),
+        price = details.price,
     )
 
     /** Un tome de plus possédé : l'envie devient une série de la collection. */
-    fun withOwned(volumes: Collection<Int>): Series =
-        copy(ownedVolumes = ownedVolumes + volumes, wish = wish && volumes.isEmpty())
+    fun withOwned(volumes: Collection<Int>, month: String? = null): Series = copy(
+        ownedVolumes = ownedVolumes + volumes,
+        wish = wish && volumes.isEmpty(),
+        // Le mois d'achat n'est noté que pour les tomes qui entrent dans la collection.
+        bought = if (month == null) bought else bought + volumes.filter { it !in ownedVolumes }.associateWith { month },
+    )
+
+    /** Prix propre à un tome ; null : il reprend celui de la série. */
+    fun withVolumePrice(volume: Int, cents: Int?): Series = when {
+        volume !in 1..MAX_VOLUME -> this
+        cents == null -> copy(volumePrices = volumePrices - volume)
+        cents in 0..MAX_PRICE_CENTS -> copy(volumePrices = volumePrices + (volume to cents))
+        else -> this
+    }
 
     val ownedCount: Int get() = ownedVolumes.size
 
@@ -70,8 +94,12 @@ data class Series(
     val skipsReleaseCheck: Boolean get() = status == PublicationStatus.FINISHED && isComplete
 
     /** Retire un tome de la collection, avec son statut de lecture et son prêt. */
-    fun withoutVolume(volume: Int): Series =
-        copy(ownedVolumes = ownedVolumes - volume, readVolumes = readVolumes - volume, loans = loans - volume)
+    fun withoutVolume(volume: Int): Series = copy(
+        ownedVolumes = ownedVolumes - volume,
+        readVolumes = readVolumes - volume,
+        loans = loans - volume,
+        bought = bought - volume,
+    )
 
     /** Lu / pas lu ; sans effet sur un tome non possédé. */
     fun withRead(volume: Int, read: Boolean): Series = when {
@@ -111,12 +139,14 @@ data class SeriesDetails(
     val wish: Boolean = false,
     /** Faux dès qu'un tome est possédé : l'envie n'a plus de sens (voir [Series.withDetails]). */
     val canWish: Boolean = true,
+    val price: Int? = null,
 ) {
     /** Valeurs bornées : note hors de 1 à 5 ignorée, textes nettoyés et coupés, texte vide : aucun. */
     fun normalized(): SeriesDetails = copy(
         rating = rating?.takeIf { it in 1..MAX_RATING },
         comment = comment.cleaned(MAX_COMMENT_LENGTH),
         location = location.cleaned(MAX_LOCATION_LENGTH),
+        price = price?.takeIf { it in 0..MAX_PRICE_CENTS },
     )
 }
 

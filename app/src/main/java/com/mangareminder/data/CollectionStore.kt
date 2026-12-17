@@ -2,6 +2,9 @@ package com.mangareminder.data
 
 import com.mangareminder.releases.isSafeCoverUrl
 import java.io.IOException
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -169,14 +172,21 @@ class CollectionStore(
             ) {
                 it.withoutVolume(volume)
             } else {
-                it.withOwned(listOf(volume))
+                it.withOwned(listOf(volume), month())
             }
         }
     }
 
     fun addVolumes(id: Long, volumes: Set<Int>) = updateSeries(id) {
-        it.withOwned(volumes.filter { v -> v in 1..MAX_VOLUME })
+        it.withOwned(volumes.filter { v -> v in 1..MAX_VOLUME }, month())
     }
+
+    /** Prix propre à un tome (en centimes), ou null pour reprendre celui de la série. */
+    fun setVolumePrice(id: Long, volume: Int, cents: Int?) = updateSeries(id) { it.withVolumePrice(volume, cents) }
+
+    /** Mois courant (« 2026-12 »), noté sur les tomes qui entrent dans la collection. */
+    private fun month(): String =
+        YearMonth.from(Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault())).toString()
 
     /** Retire des tomes (annulation d'un scan en série) ; ceux qui ne sont plus possédés sont ignorés. */
     fun removeVolumes(id: Long, volumes: Set<Int>) = updateSeries(id) {

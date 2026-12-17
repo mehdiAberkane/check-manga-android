@@ -109,6 +109,7 @@ fun SeriesDetailScreen(
     onSetRead: (volume: Int, read: Boolean) -> Unit,
     onLend: (volume: Int, to: String) -> Unit,
     onReturnLoan: (volume: Int) -> Unit,
+    onSetVolumePrice: (volume: Int, cents: Int?) -> Unit,
     gridMinSize: Dp = 60.dp,
     hasApiKey: Boolean = false,
     onOpenApiKey: () -> Unit = {},
@@ -270,6 +271,9 @@ fun SeriesDetailScreen(
             onSetRead = { onSetRead(volume, it) },
             onLend = { onLend(volume, it) },
             onReturn = { onReturnLoan(volume) },
+            price = series.volumePrices[volume],
+            defaultPrice = series.price,
+            onSetPrice = { onSetVolumePrice(volume, it) },
             onDismiss = { statusVolume = null },
         )
     }

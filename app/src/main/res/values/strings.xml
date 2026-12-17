@@ -196,6 +196,14 @@
     <string name="stats_missing">Tomes manquants</string>
     <string name="stats_watched">Séries surveillées</string>
     <string name="stats_read">Tomes lus</string>
+    <string name="stats_value">Valeur de la collection</string>
+    <string name="stats_spending">Dépense par mois</string>
+    <string name="shopping_total">Environ %1$s (prix connus)</string>
+    <string name="price_label">Prix d\'un tome (€)</string>
+    <string name="price_hint">Facultatif, ex. 7,50</string>
+    <string name="volume_price_label">Prix de ce tome (€)</string>
+    <string name="volume_price_default">Vide : %1$s, comme la série</string>
+    <string name="volume_price_hint">Vide : le prix de la série</string>
     <string name="stats_lent">Tomes prêtés</string>
     <string name="stats_most_owned">Les plus fournies</string>
     <string name="stats_most_missing">Où il manque le plus de tomes</string>

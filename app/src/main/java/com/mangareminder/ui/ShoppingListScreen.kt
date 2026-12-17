@@ -36,9 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.Series
 import com.mangareminder.data.ShoppingEntry
+import com.mangareminder.data.formatPrice
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.data.shoppingList
 import com.mangareminder.data.shoppingShareText
+import com.mangareminder.data.shoppingTotal
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.formatReleaseDate
 
@@ -54,6 +56,7 @@ fun ShoppingListScreen(
     val resources = LocalResources.current
     val entries = remember(series, releases) { shoppingList(series, releases) }
     val available = entries.sumOf { it.availableCount() }
+    val total = remember(entries) { shoppingTotal(entries) }
 
     Scaffold(
         topBar = {
@@ -122,6 +125,13 @@ fun ShoppingListScreen(
                         },
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    // Prix connus seulement : un tome sans prix ne compte pas.
+                    if (total > 0) {
+                        Text(
+                            stringResource(R.string.shopping_total, formatPrice(total)),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                 }
                 items(entries, key = { it.series.id }) { entry ->
                     ShoppingCard(entry, onClick = { onOpen(entry.series.id) })
