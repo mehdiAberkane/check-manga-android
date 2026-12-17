@@ -101,6 +101,7 @@ fun SeriesListScreen(
     onOpenStats: () -> Unit,
     onOpenApiKey: () -> Unit,
     onScan: () -> Unit,
+    onScanBatch: () -> Unit,
     backupStatus: BackupStatus,
     onEnableBackup: (Uri) -> Boolean,
     onDisableBackup: () -> Unit,
@@ -188,6 +189,13 @@ fun SeriesListScreen(
                             onClick = {
                                 menuOpen = false
                                 onScan()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_scan_batch)) },
+                            onClick = {
+                                menuOpen = false
+                                onScanBatch()
                             },
                         )
                         DropdownMenuItem(

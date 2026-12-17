@@ -178,6 +178,11 @@ class CollectionStore(
         it.copy(ownedVolumes = it.ownedVolumes + volumes.filter { v -> v in 1..MAX_VOLUME })
     }
 
+    /** Retire des tomes (annulation d'un scan en série) ; ceux qui ne sont plus possédés sont ignorés. */
+    fun removeVolumes(id: Long, volumes: Set<Int>) = updateSeries(id) {
+        volumes.fold(it) { s, v -> if (v in s.ownedVolumes) s.withoutVolume(v) else s }
+    }
+
     /**
      * Coche un tome venu de l'extérieur de l'app (bouton « Je l'ai » d'une notification) : les
      * valeurs ne sont pas fiables.

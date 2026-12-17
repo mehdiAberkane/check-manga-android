@@ -16,6 +16,10 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   dans l'app) lit l'ISBN, l'app le cherche sur Google Books et répond « tu l'as » / « tu ne l'as pas »
   (avec « Je l'ai acheté »), ou propose de créer la série. Saisie de l'ISBN au clavier si le scanner est
   fermé ou indisponible. Le module ML Kit du scanner inclut les statistiques d'utilisation anonymes de Google.
+- Scanner plusieurs tomes (menu ⋮) : le scanner se rouvre après chaque code-barres, les tomes absents de la
+  collection sont cochés d'eux-mêmes. À la fermeture du scanner, un récapitulatif liste les tomes ajoutés,
+  déjà possédés et non reconnus (livres d'une série absente de la collection : aucune série n'est créée), avec
+  « Tout annuler » pour retirer les tomes ajoutés.
 - En magasin : chercher « one piece 45 » (ou `t45`, `tome 45`, `#45`) répond directement en haut de la liste
   « tu l'as » ou « tu ne l'as pas », avec un bouton « Je l'ai acheté » qui coche le tome.
 - Nombre total de tomes optionnel (série en cours) : la case « + » marque le tome suivant.

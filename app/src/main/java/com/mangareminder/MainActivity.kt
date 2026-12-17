@@ -27,6 +27,7 @@ import com.mangareminder.ui.ApiKeyDialog
 import com.mangareminder.ui.AppBackground
 import com.mangareminder.ui.AppearanceScreen
 import com.mangareminder.ui.AppearanceViewModel
+import com.mangareminder.ui.BatchSummaryDialog
 import com.mangareminder.ui.CollectionFullDialog
 import com.mangareminder.ui.SaveErrorDialog
 import com.mangareminder.ui.ScanDialog
@@ -133,6 +134,19 @@ private fun MangaReminderApp(
     val context = LocalContext.current
     val startScan = {
         startBarcodeScan(context, onCode = viewModel::lookupIsbn, onUnavailable = viewModel::scanManually)
+    }
+    val batch by viewModel.batch.collectAsStateWithLifecycle()
+
+    // Chaque code lu est traité en arrière-plan et le scanner se rouvre aussitôt ; il se ferme : récapitulatif.
+    fun scanNext() {
+        startBarcodeScan(
+            context,
+            onCode = {
+                viewModel.batchCode(it)
+                scanNext()
+            },
+            onUnavailable = viewModel::endBatchScan,
+        )
     }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showShopping by rememberSaveable { mutableStateOf(false) }
@@ -262,6 +276,10 @@ private fun MangaReminderApp(
             onOpenStats = { showStats = true },
             onOpenApiKey = { showApiKey = true },
             onScan = startScan,
+            onScanBatch = {
+                viewModel.startBatch()
+                scanNext()
+            },
             backupStatus = backupStatus,
             onEnableBackup = viewModel::enableBackup,
             onDisableBackup = viewModel::disableBackup,
@@ -337,6 +355,10 @@ private fun MangaReminderApp(
             onCreateSeries = { selectedId = viewModel.createScannedSeries(it) },
             onDismiss = viewModel::dismissScan,
         )
+    }
+
+    batch?.takeIf { !it.scanning }?.let { summary ->
+        BatchSummaryDialog(summary, onUndo = viewModel::undoBatch, onDone = viewModel::dismissBatch)
     }
 
     if (saveFailed) {

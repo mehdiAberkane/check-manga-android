@@ -40,6 +40,18 @@ class CollectionStoreTest {
     }
 
     @Test
+    fun `retirer des tomes ignore ceux qui ne sont plus possédés`() {
+        val s = store()
+        val id = s.addSeries("Naruto", 10)!!
+        s.addVolumes(id, setOf(1, 2, 3))
+        s.setRead(id, 3, true)
+        s.removeVolumes(id, setOf(3, 7))
+        assertEquals(setOf(1, 2), s.series.value.single().ownedVolumes)
+        assertTrue(s.series.value.single().readVolumes.isEmpty())
+        assertEquals(LoadResult.Ok(s.series.value), reload())
+    }
+
+    @Test
     fun `ids uniques même dans la même milliseconde`() {
         val s = store(clock = { 42L })
         val a = s.addSeries("A", null)!!
