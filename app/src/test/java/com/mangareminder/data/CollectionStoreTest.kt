@@ -33,7 +33,7 @@ class CollectionStoreTest {
         s.toggleVolume(id, 1)
         s.toggleVolume(id, 2)
         s.toggleVolume(id, 1)
-        s.editSeries(id, "Naruto (édition originale)", 72, PublicationStatus.ONGOING)
+        s.editSeries(id, "Naruto (édition originale)", 72, SeriesDetails())
         assertEquals(LoadResult.Ok(s.series.value), reload())
         assertEquals(setOf(2), s.series.value.single().ownedVolumes)
         assertEquals(5, saves)
@@ -239,8 +239,8 @@ class CollectionStoreTest {
         assertNull(s.addSeries("Naruto", 1000))
         assertEquals(0, saves)
         val id = s.addSeries("  Naruto  ", null)!!
-        s.editSeries(id, "", null, PublicationStatus.ONGOING)
-        s.editSeries(id, "Naruto", 0, PublicationStatus.ONGOING)
+        s.editSeries(id, "", null, SeriesDetails())
+        s.editSeries(id, "Naruto", 0, SeriesDetails())
         assertEquals(Series(id, "Naruto"), s.series.value.single())
     }
 
@@ -343,5 +343,26 @@ class CollectionStoreTest {
         assertEquals(null, s.pendingImport.value)
         s.undo()
         assertEquals(listOf("Naruto"), s.series.value.map { it.title })
+    }
+
+    @Test
+    fun `modifier une série borne la note, le commentaire et l'emplacement`() {
+        val s = store()
+        val id = s.addSeries("Naruto", 72)!!
+        s.editSeries(
+            id,
+            "Naruto",
+            72,
+            SeriesDetails(rating = 9, comment = "  " + "x".repeat(MAX_COMMENT_LENGTH + 50), location = "   "),
+        )
+        val bounded = s.series.value.single()
+        assertNull(bounded.rating)
+        assertEquals(MAX_COMMENT_LENGTH, bounded.comment!!.length)
+        assertNull(bounded.location)
+
+        s.editSeries(id, "Naruto", 72, SeriesDetails(rating = 4, comment = " bien ", location = " salon "))
+        val edited = s.series.value.single()
+        assertEquals(Triple(4, "bien", "salon"), Triple(edited.rating, edited.comment, edited.location))
+        assertEquals(LoadResult.Ok(s.series.value), reload())
     }
 }

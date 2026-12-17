@@ -72,4 +72,14 @@ class ImportMergeTest {
         assertEquals(listOf("A", "B"), result.series.map { it.title })
         assertEquals(1, result.skipped)
     }
+
+    @Test
+    fun `la fusion garde la note de la collection et complète ce qui manque avec la sauvegarde`() {
+        val current = Series(1, "Naruto", ownedVolumes = setOf(1), rating = 4)
+        val backup = Series(2, "Naruto", ownedVolumes = setOf(1), rating = 2, comment = "à relire", location = "salon")
+        val merged = mergeCollections(listOf(current), listOf(backup), 100).series.single()
+        assertEquals(4, merged.rating)
+        assertEquals("à relire", merged.comment)
+        assertEquals("salon", merged.location)
+    }
 }

@@ -69,6 +69,9 @@ private fun Series.completedWith(other: Series): Series {
         totalVolumes = listOfNotNull(totalVolumes, other.totalVolumes).maxOrNull(),
         ownedVolumes = owned,
         cover = cover ?: other.cover,
+        rating = rating ?: other.rating,
+        comment = comment ?: other.comment,
+        location = location ?: other.location,
         readVolumes = readVolumes + other.readVolumes.filter { it in owned },
         loans = loans + other.loans.filterKeys { it in newVolumes },
     )

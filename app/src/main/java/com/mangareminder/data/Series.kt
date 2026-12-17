@@ -33,7 +33,22 @@ data class Series(
     /** Tomes prêtés, parmi les tomes possédés : à qui et depuis quand. */
     val loans: Map<Int, Loan> = emptyMap(),
     val status: PublicationStatus = PublicationStatus.ONGOING,
+    /** Note personnelle de 1 à 5, ou null : pas notée. */
+    val rating: Int? = null,
+    /** Commentaire libre (au plus [MAX_COMMENT_LENGTH] caractères). */
+    val comment: String? = null,
+    /** Où la série est rangée (« étagère du salon »), au plus [MAX_LOCATION_LENGTH] caractères. */
+    val location: String? = null,
 ) {
+    val details: SeriesDetails get() = SeriesDetails(status, rating, comment, location)
+
+    fun withDetails(details: SeriesDetails): Series = copy(
+        status = details.status,
+        rating = details.rating,
+        comment = details.comment,
+        location = details.location,
+    )
+
     val ownedCount: Int get() = ownedVolumes.size
 
     /** Terminée et complète : plus rien ne peut sortir, la recherche de sorties (quota Google Books) l'ignore. */
@@ -71,6 +86,28 @@ data class Series(
     val missingVolumes: List<Int>
         get() = (1..(totalVolumes ?: lastOwned)).filterNot { it in ownedVolumes }
 }
+
+/** Ce que l'utilisateur renseigne en modifiant une série, en plus du titre et du nombre de tomes. */
+data class SeriesDetails(
+    val status: PublicationStatus = PublicationStatus.ONGOING,
+    val rating: Int? = null,
+    val comment: String? = null,
+    val location: String? = null,
+) {
+    /** Valeurs bornées : note hors de 1 à 5 ignorée, textes nettoyés et coupés, texte vide : aucun. */
+    fun normalized(): SeriesDetails = copy(
+        rating = rating?.takeIf { it in 1..MAX_RATING },
+        comment = comment.cleaned(MAX_COMMENT_LENGTH),
+        location = location.cleaned(MAX_LOCATION_LENGTH),
+    )
+}
+
+/** Texte nettoyé et coupé à [max] caractères ; null s'il est vide. */
+fun String?.cleaned(max: Int): String? = this?.trim()?.take(max)?.trim()?.ifEmpty { null }
+
+const val MAX_RATING = 5
+const val MAX_COMMENT_LENGTH = 500
+const val MAX_LOCATION_LENGTH = 60
 
 /** Formate une liste de tomes en plages compactes : [1, 2, 3, 5, 7, 8] -> "1-3, 5, 7-8". */
 fun formatVolumes(volumes: Collection<Int>): String {

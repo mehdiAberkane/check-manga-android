@@ -35,10 +35,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
+import com.mangareminder.data.MAX_COMMENT_LENGTH
+import com.mangareminder.data.MAX_LOCATION_LENGTH
+import com.mangareminder.data.MAX_RATING
 import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.MergeResult
 import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
+import com.mangareminder.data.SeriesDetails
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.data.mergeCollections
@@ -97,11 +101,11 @@ fun SeriesDialog(
     initialTitle: String,
     initialTotal: Int?,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, totalVolumes: Int?, cover: String?, status: PublicationStatus) -> Unit,
+    onConfirm: (title: String, totalVolumes: Int?, cover: String?, details: SeriesDetails) -> Unit,
     /** Recherche de séries (ajout seulement) ; null : pas de bouton « Rechercher ». */
     onSearch: (suspend (String) -> Result<List<SeriesSuggestion>>)? = null,
-    /** Parution de la série (modification seulement) ; null : pas de choix, la série est en cours. */
-    initialStatus: PublicationStatus? = null,
+    /** Parution, note, commentaire et rangement (modification seulement) ; null : pas ces champs à l'ajout. */
+    initialDetails: SeriesDetails? = null,
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     // Proposition choisie : sa couverture n'est gardée que si le titre n'est pas modifié ensuite.
@@ -111,7 +115,11 @@ fun SeriesDialog(
     var searching by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var total by rememberSaveable { mutableStateOf(initialTotal?.toString() ?: "") }
-    var status by rememberSaveable { mutableStateOf(initialStatus ?: PublicationStatus.ONGOING) }
+    var status by rememberSaveable { mutableStateOf(initialDetails?.status ?: PublicationStatus.ONGOING) }
+    // 0 : pas de note (un Int se sauvegarde sans adaptateur).
+    var rating by rememberSaveable { mutableStateOf(initialDetails?.rating ?: 0) }
+    var comment by rememberSaveable { mutableStateOf(initialDetails?.comment ?: "") }
+    var location by rememberSaveable { mutableStateOf(initialDetails?.location ?: "") }
     val totalValue = total.toIntOrNull()
     val totalValid = total.isEmpty() || (totalValue != null && totalValue in 1..MAX_VOLUME)
 
@@ -162,7 +170,7 @@ fun SeriesDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                if (initialStatus != null) {
+                if (initialDetails != null) {
                     Text(stringResource(R.string.status_label), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PublicationStatus.entries.forEach { option ->
@@ -173,13 +181,39 @@ fun SeriesDialog(
                             )
                         }
                     }
+                    Text(stringResource(R.string.rating_label), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..MAX_RATING).forEach { value ->
+                            FilterChip(
+                                selected = rating == value,
+                                // Toucher la note choisie l'enlève.
+                                onClick = { rating = if (rating == value) 0 else value },
+                                label = { Text(stringResource(R.string.rating_chip, value)) },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = location,
+                        onValueChange = { location = it.take(MAX_LOCATION_LENGTH) },
+                        label = { Text(stringResource(R.string.location_label)) },
+                        supportingText = { Text(stringResource(R.string.location_hint)) },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = comment,
+                        onValueChange = { comment = it.take(MAX_COMMENT_LENGTH) },
+                        label = { Text(stringResource(R.string.comment_label)) },
+                        minLines = 2,
+                        maxLines = 5,
+                    )
                 }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }, status)
+                    val details = SeriesDetails(status, rating.takeIf { it > 0 }, comment, location)
+                    onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }, details)
                 },
                 enabled = title.isNotBlank() && totalValid,
             ) { Text(stringResource(R.string.action_save)) }

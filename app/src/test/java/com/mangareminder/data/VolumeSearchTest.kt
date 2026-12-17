@@ -69,4 +69,16 @@ class VolumeSearchTest {
         assertEquals(all, searchResults(all, ""))
         assertEquals(emptyList<Series>(), searchResults(all, "bleach 3"))
     }
+
+    @Test
+    fun `la recherche trouve aussi l'emplacement de rangement`() {
+        val salon = Series(1, "Naruto", location = "Étagère du salon")
+        val carton = Series(2, "Bleach", location = "carton 3")
+        val none = Series(3, "Gantz")
+        val all = listOf(salon, carton, none)
+        assertEquals(listOf(salon), searchResults(all, "salon"))
+        assertEquals(listOf(carton), searchResults(all, "CARTON"))
+        assertEquals(listOf(salon), searchResults(all, "etagere"))
+        assertEquals(all, searchResults(all, ""))
+    }
 }

@@ -118,9 +118,9 @@ class CollectionStore(
         return id
     }
 
-    fun editSeries(id: Long, title: String, totalVolumes: Int?, status: PublicationStatus) {
+    fun editSeries(id: Long, title: String, totalVolumes: Int?, details: SeriesDetails) {
         val name = validTitle(title, totalVolumes) ?: return
-        updateSeries(id) { it.copy(title = name, totalVolumes = totalVolumes, status = status) }
+        updateSeries(id) { it.copy(title = name, totalVolumes = totalVolumes).withDetails(details.normalized()) }
     }
 
     /** Titre nettoyé, ou null si le titre ou le total ferait refuser le fichier à la relecture. */

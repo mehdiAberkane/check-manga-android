@@ -40,6 +40,7 @@ private fun ListSort.label(): Int = when (this) {
     ListSort.TITLE -> R.string.sort_title
     ListSort.ADDED -> R.string.sort_added
     ListSort.MISSING -> R.string.sort_missing
+    ListSort.RATING -> R.string.sort_rating
 }
 
 /** Filtres de la liste (un seul à la fois) et choix du tri, sur une ligne qui défile. */

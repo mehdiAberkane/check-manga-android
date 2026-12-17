@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
@@ -121,5 +122,38 @@ class CollectionTest : AppTest() {
 
         awaitText(str(R.string.status_summary_finished))
         awaitSaved { saved -> saved.single().status == PublicationStatus.FINISHED }
+    }
+
+    @Test
+    fun editDetails_areShownSavedAndFoundBySearch() {
+        seed(naruto, bleach)
+        launch()
+        click("Naruto")
+        awaitText(str(R.string.tap_hint))
+        compose.onNodeWithContentDescription(str(R.string.action_edit)).performClick()
+        awaitText(str(R.string.rating_label))
+        // La boîte défile : chaque champ est amené à l'écran avant d'être rempli.
+        compose.onNodeWithText(str(R.string.rating_chip, 4)).performScrollTo().performClick()
+        compose.onNodeWithText(str(R.string.location_label)).performScrollTo().performTextInput("étagère du salon")
+        compose.onNodeWithText(str(R.string.comment_label)).performScrollTo().performTextInput("Très bon")
+        click(str(R.string.action_save))
+
+        awaitText(str(R.string.rating_summary, 4, 5))
+        awaitText(str(R.string.location_summary, "étagère du salon"))
+        awaitText("Très bon")
+        awaitSaved { saved ->
+            saved.first { it.title == "Naruto" }.let {
+                it.rating == 4 && it.location == "étagère du salon" && it.comment == "Très bon"
+            }
+        }
+
+        // L'emplacement se cherche depuis la liste.
+        compose.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+        awaitText("Bleach")
+        compose.onNodeWithText(str(R.string.search_placeholder)).performTextInput("salon")
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText("Bleach")).fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("Naruto").assertIsDisplayed()
     }
 }
