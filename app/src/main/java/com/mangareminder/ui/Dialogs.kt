@@ -89,7 +89,7 @@ private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (Seri
     }
 }
 
-private fun statusLabel(status: PublicationStatus): Int = when (status) {
+internal fun statusLabel(status: PublicationStatus): Int = when (status) {
     PublicationStatus.ONGOING -> R.string.status_ongoing
     PublicationStatus.FINISHED -> R.string.status_finished
     PublicationStatus.PAUSED -> R.string.status_paused

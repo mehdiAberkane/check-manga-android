@@ -22,6 +22,16 @@
     <string name="menu_check_releases">Vérifier les sorties</string>
     <string name="checking_releases">Recherche des nouveaux tomes…</string>
     <string name="menu_export">Exporter la collection</string>
+    <string name="menu_export_csv">Exporter pour un tableur (CSV)</string>
+    <string name="csv_col_title">Titre</string>
+    <string name="csv_col_owned_count">Tomes possédés</string>
+    <string name="csv_col_owned">Numéros possédés</string>
+    <string name="csv_col_missing">Numéros manquants</string>
+    <string name="csv_col_total">Nombre de tomes</string>
+    <string name="csv_col_status">Parution</string>
+    <string name="csv_col_rating">Note</string>
+    <string name="csv_col_location">Emplacement</string>
+    <string name="csv_col_comment">Commentaire</string>
     <string name="menu_import">Importer une sauvegarde</string>
     <string name="menu_before_import">Reprendre la collection d\'avant import</string>
     <string name="menu_check_update">Rechercher une mise à jour</string>
