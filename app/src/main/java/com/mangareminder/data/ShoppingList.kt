@@ -19,6 +19,13 @@ data class ShoppingEntry(
         missing.size + newReleases.count { !it.isUpcoming(today) }
 }
 
+/** Coût des tomes de l'entrée dont le prix est connu (en centimes) ; les autres comptent pour rien. */
+val ShoppingEntry.cost: Int
+    get() = missing.sumOf { series.priceOf(it) ?: 0 } + newReleases.sumOf { series.priceOf(it.volume) ?: 0 }
+
+/** Coût de toute la liste « À acheter », en centimes (prix connus seulement). */
+fun shoppingTotal(entries: List<ShoppingEntry>): Int = entries.sumOf { it.cost }
+
 /** Séries qui ont quelque chose à acheter, dans l'ordre de la liste reçue. */
 fun shoppingList(series: List<Series>, releases: Map<Long, SeriesReleases>): List<ShoppingEntry> =
     series.filterNot { it.wish }.mapNotNull { s ->

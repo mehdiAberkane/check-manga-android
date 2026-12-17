@@ -338,6 +338,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteSeries(id: Long) = store.deleteSeries(id)
 
+    fun setVolumePrice(id: Long, volume: Int, cents: Int?) = store.setVolumePrice(id, volume, cents)
+
     fun undo() {
         if (store.undo()) syncScheduler()
     }

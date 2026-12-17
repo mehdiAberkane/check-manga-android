@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.Series
 import com.mangareminder.data.collectionStats
+import com.mangareminder.data.formatPrice
 
 /** Vue d'ensemble de la collection, calculée sur la liste en mémoire. */
 @Composable
@@ -81,6 +82,19 @@ fun StatsScreen(series: List<Series>, onBack: () -> Unit, onOpen: (Long) -> Unit
                         StatRow(stringResource(R.string.stats_watched), stats.watchedSeries)
                         StatRow(stringResource(R.string.stats_read), stats.readVolumes)
                         StatRow(stringResource(R.string.stats_lent), stats.lentVolumes)
+                        if (stats.collectionValue > 0) {
+                            StatRow(stringResource(R.string.stats_value), formatPrice(stats.collectionValue))
+                        }
+                    }
+                }
+            }
+            if (stats.monthlySpending.isNotEmpty()) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.stats_spending), style = MaterialTheme.typography.titleMedium)
+                            stats.monthlySpending.forEach { StatRow(it.month, formatPrice(it.cents)) }
+                        }
                     }
                 }
             }
@@ -108,10 +122,13 @@ fun StatsScreen(series: List<Series>, onBack: () -> Unit, onOpen: (Long) -> Unit
 }
 
 @Composable
-private fun StatRow(label: String, value: Int) {
+private fun StatRow(label: String, value: Int) = StatRow(label, value.toString())
+
+@Composable
+private fun StatRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value.toString(), style = MaterialTheme.typography.titleMedium)
+        Text(value, style = MaterialTheme.typography.titleMedium)
     }
 }
 

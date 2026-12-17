@@ -49,7 +49,9 @@ import com.mangareminder.data.SeriesDetails
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.data.mergeCollections
+import com.mangareminder.data.parsePrice
 import com.mangareminder.data.parseVolumes
+import com.mangareminder.data.priceInput
 import com.mangareminder.releases.SeriesSuggestion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,6 +126,9 @@ fun SeriesDialog(
     var comment by rememberSaveable { mutableStateOf(initialDetails?.comment ?: "") }
     var location by rememberSaveable { mutableStateOf(initialDetails?.location ?: "") }
     var wish by rememberSaveable { mutableStateOf(initialDetails?.wish ?: false) }
+    var priceText by rememberSaveable { mutableStateOf(priceInput(initialDetails?.price)) }
+    val priceValue = if (priceText.isBlank()) null else parsePrice(priceText)
+    val priceValid = priceText.isBlank() || priceValue != null
     val canWish = initialDetails == null || initialDetails.canWish
     val totalValue = total.toIntOrNull()
     val totalValid = total.isEmpty() || (totalValue != null && totalValue in 1..MAX_VOLUME)
@@ -188,6 +193,15 @@ fun SeriesDialog(
                     }
                 }
                 if (initialDetails != null) {
+                    OutlinedTextField(
+                        value = priceText,
+                        onValueChange = { priceText = it.take(7) },
+                        label = { Text(stringResource(R.string.price_label)) },
+                        supportingText = { Text(stringResource(R.string.price_hint)) },
+                        isError = !priceValid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                    )
                     Text(stringResource(R.string.status_label), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PublicationStatus.entries.forEach { option ->
@@ -229,10 +243,20 @@ fun SeriesDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val details = SeriesDetails(status, rating.takeIf { it > 0 }, comment, location, wish && canWish)
+                    val details =
+                        SeriesDetails(
+                            status,
+                            rating.takeIf {
+                                it > 0
+                            },
+                            comment,
+                            location,
+                            wish && canWish,
+                            price = priceValue,
+                        )
                     onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }, details)
                 },
-                enabled = title.isNotBlank() && totalValid,
+                enabled = title.isNotBlank() && totalValid && priceValid,
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },

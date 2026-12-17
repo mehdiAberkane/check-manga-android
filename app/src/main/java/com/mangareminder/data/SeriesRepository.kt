@@ -123,6 +123,27 @@ class SeriesRepository(dir: File) {
                         s.comment?.let { put("comment", it) }
                         s.location?.let { put("location", it) }
                         if (s.wish && s.ownedVolumes.isEmpty()) put("wish", true)
+                        s.price?.let { put("price", it) }
+                        if (s.volumePrices.isNotEmpty()) {
+                            put(
+                                "prices",
+                                JSONArray().apply {
+                                    s.volumePrices.toSortedMap().forEach { (volume, cents) ->
+                                        put(JSONObject().put("volume", volume).put("price", cents))
+                                    }
+                                },
+                            )
+                        }
+                        if (s.bought.isNotEmpty()) {
+                            put(
+                                "bought",
+                                JSONArray().apply {
+                                    s.bought.toSortedMap().forEach { (volume, month) ->
+                                        put(JSONObject().put("volume", volume).put("month", month))
+                                    }
+                                },
+                            )
+                        }
                         if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
                         if (s.loans.isNotEmpty()) {
                             put(
@@ -197,6 +218,9 @@ class SeriesRepository(dir: File) {
                     location = text(o, "location", MAX_LOCATION_LENGTH, strict = strictTitles),
                     // Champ facultatif ; une envie qui possède déjà un tome n'en est plus une.
                     wish = o.optBoolean("wish", false) && volumes.isEmpty(),
+                    price = price(o, "price", strict = strictTitles),
+                    volumePrices = volumePrices(o, strict = strictTitles),
+                    bought = bought(o, volumes, strict = strictTitles),
                     readVolumes = readVolumes(o, volumes),
                     loans = loans(o, volumes),
                 )
@@ -215,6 +239,48 @@ class SeriesRepository(dir: File) {
             if (value in 1..MAX_RATING) return value
             if (strict) throw JSONException("Note invalide")
             return null
+        }
+
+        /** Prix facultatif en centimes : hors de 0 à [MAX_PRICE_CENTS], refusé à l'import, ignoré à la lecture de series.json. */
+        private fun price(o: JSONObject, key: String, strict: Boolean): Int? {
+            if (o.isNull(key)) return null
+            val value = o.getInt(key)
+            if (value in 0..MAX_PRICE_CENTS) return value
+            if (strict) throw JSONException("Prix invalide")
+            return null
+        }
+
+        /** Champ facultatif « prices » : un prix par tome (1 à [MAX_VOLUME]). */
+        private fun volumePrices(o: JSONObject, strict: Boolean): Map<Int, Int> {
+            val array = o.optJSONArray("prices") ?: return emptyMap()
+            if (array.length() > MAX_VOLUME) throw JSONException("Trop de prix")
+            val result = mutableMapOf<Int, Int>()
+            for (i in 0 until array.length()) {
+                val p = array.getJSONObject(i)
+                val volume = p.getInt("volume")
+                if (volume !in 1..MAX_VOLUME) throw JSONException("Tome de prix invalide")
+                price(p, "price", strict)?.let { result[volume] = it }
+            }
+            return result
+        }
+
+        /** Champ facultatif « bought » : mois d'achat des tomes possédés ; un mois invalide est refusé à l'import, ignoré sinon. */
+        private fun bought(o: JSONObject, owned: Set<Int>, strict: Boolean): Map<Int, String> {
+            val array = o.optJSONArray("bought") ?: return emptyMap()
+            if (array.length() > MAX_VOLUME) throw JSONException("Trop de dates d'achat")
+            val result = mutableMapOf<Int, String>()
+            for (i in 0 until array.length()) {
+                val b = array.getJSONObject(i)
+                val volume = b.getInt("volume")
+                if (volume !in 1..MAX_VOLUME) throw JSONException("Tome acheté invalide")
+                val month = b.getString("month")
+                if (!isValidMonth(month)) {
+                    if (strict) throw JSONException("Mois d'achat invalide")
+                    continue
+                }
+                if (volume in owned) result[volume] = month
+            }
+            return result
         }
 
         /** Champ texte facultatif : trop long, refusé à l'import (strict), coupé à la lecture de series.json. */

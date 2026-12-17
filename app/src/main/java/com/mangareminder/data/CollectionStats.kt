@@ -19,7 +19,31 @@ data class CollectionStats(
     val mostOwned: List<Series>,
     /** Séries où il manque le plus de tomes (trous, ou jusqu'au total connu). */
     val mostMissing: List<Series>,
+    /** Valeur des tomes possédés dont le prix est connu, en centimes. */
+    val collectionValue: Int = 0,
+    /** Dépense des derniers mois (le plus récent d'abord), sur les tomes cochés dans l'app dont le prix est connu. */
+    val monthlySpending: List<MonthlySpending> = emptyList(),
 )
+
+data class MonthlySpending(val month: String, val cents: Int)
+
+/** Nombre de mois montrés dans la dépense mensuelle. */
+const val STATS_MONTHS = 6
+
+/** Dépense par mois d'achat, du plus récent au plus ancien ; les tomes sans prix connu comptent pour rien. */
+fun monthlySpending(series: List<Series>): List<MonthlySpending> = series
+    .flatMap { s ->
+        s.bought.filterKeys { it in s.ownedVolumes }.mapNotNull { (v, month) ->
+            s.priceOf(v)?.let {
+                month to
+                    it
+            }
+        }
+    }
+    .groupBy({ it.first }, { it.second })
+    .map { (month, prices) -> MonthlySpending(month, prices.sum()) }
+    .sortedByDescending { it.month }
+    .take(STATS_MONTHS)
 
 /** Calculé sur la collection en mémoire ; à égalité, les séries sont rangées par titre. */
 fun collectionStats(all: List<Series>): CollectionStats {
@@ -34,6 +58,8 @@ fun collectionStats(all: List<Series>): CollectionStats {
         watchedSeries = series.count { it.watched },
         readVolumes = series.sumOf { s -> s.readVolumes.count { it in s.ownedVolumes } },
         lentVolumes = series.sumOf { s -> s.loans.keys.count { it in s.ownedVolumes } },
+        collectionValue = series.sumOf { s -> s.ownedVolumes.sumOf { s.priceOf(it) ?: 0 } },
+        monthlySpending = monthlySpending(series),
         mostOwned = series.filter { it.ownedCount > 0 }
             .sortedWith(compareByDescending<Series> { it.ownedCount }.then(byTitle))
             .take(STATS_TOP),

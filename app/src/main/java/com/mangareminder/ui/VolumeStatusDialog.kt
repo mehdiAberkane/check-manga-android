@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.Loan
 import com.mangareminder.data.MAX_BORROWER_LENGTH
 import com.mangareminder.data.Series
+import com.mangareminder.data.formatPrice
+import com.mangareminder.data.parsePrice
+import com.mangareminder.data.priceInput
 import com.mangareminder.releases.formatReleaseDate
 
 /** « Prêtés : tome 3 (Paul), tome 7 (Marie) ». */
@@ -50,9 +55,17 @@ fun VolumeStatusDialog(
     onSetRead: (Boolean) -> Unit,
     onLend: (String) -> Unit,
     onReturn: () -> Unit,
+    /** Prix propre à ce tome (centimes), s'il en a un ; [defaultPrice] : celui de la série. */
+    price: Int?,
+    defaultPrice: Int?,
+    onSetPrice: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var borrower by rememberSaveable(volume) { mutableStateOf("") }
+    var priceText by rememberSaveable(volume) { mutableStateOf(priceInput(price)) }
+    // Vide : le tome reprend le prix de la série.
+    val priceValue = if (priceText.isBlank()) null else parsePrice(priceText)
+    val priceValid = priceText.isBlank() || priceValue != null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.volume_n, volume)) },
@@ -67,6 +80,21 @@ fun VolumeStatusDialog(
                     Checkbox(checked = read, onCheckedChange = null)
                     Text(stringResource(R.string.volume_read_label))
                 }
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { priceText = it.take(7) },
+                    label = { Text(stringResource(R.string.volume_price_label)) },
+                    supportingText = {
+                        Text(
+                            defaultPrice?.let { stringResource(R.string.volume_price_default, formatPrice(it)) }
+                                ?: stringResource(R.string.volume_price_hint),
+                        )
+                    },
+                    isError = !priceValid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (loan != null) {
                     Text(
                         loan.date?.let {
@@ -94,6 +122,14 @@ fun VolumeStatusDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (priceValue != price) onSetPrice(priceValue)
+                    onDismiss()
+                },
+                enabled = priceValid,
+            ) { Text(stringResource(R.string.action_ok)) }
+        },
     )
 }

@@ -23,6 +23,10 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Liste d'envies : cocher « Envie » en ajoutant une série qu'on veut commencer. Elle n'apparaît que sous le filtre
   « Envies », hors des statistiques et de la liste à acheter, et entre dans la collection dès le premier tome
   coché. Champ facultatif `wish` dans `series.json` (donc dans l'export).
+- Prix : un prix par tome pour la série (modifier la série), modifiable pour un tome (appui long sur un tome
+  possédé). La liste « À acheter » affiche son total, les statistiques la valeur de la collection et la dépense
+  des derniers mois (mois noté quand un tome est coché dans l'app). Seuls les prix connus comptent. Champs
+  facultatifs `price`, `prices` et `bought` dans `series.json`, bornés à l'import (0 à 1 000 €).
 - En magasin : chercher « one piece 45 » (ou `t45`, `tome 45`, `#45`) répond directement en haut de la liste
   « tu l'as » ou « tu ne l'as pas », avec un bouton « Je l'ai acheté » qui coche le tome.
 - Nombre total de tomes optionnel (série en cours) : la case « + » marque le tome suivant.

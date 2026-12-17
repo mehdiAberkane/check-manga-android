@@ -335,6 +335,7 @@ private fun MangaReminderApp(
             onSetRead = { volume, read -> viewModel.setRead(selected.id, volume, read) },
             onLend = { volume, to -> viewModel.lend(selected.id, volume, to) },
             onReturnLoan = { volume -> viewModel.returnLoan(selected.id, volume) },
+            onSetVolumePrice = { volume, cents -> viewModel.setVolumePrice(selected.id, volume, cents) },
             gridMinSize = appearance.gridSize.minDp.dp,
             hasApiKey = apiKeyMask != null,
             onOpenApiKey = { showApiKey = true },

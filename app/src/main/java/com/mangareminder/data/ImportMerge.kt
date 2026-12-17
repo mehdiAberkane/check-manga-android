@@ -72,6 +72,9 @@ private fun Series.completedWith(other: Series): Series {
         rating = rating ?: other.rating,
         comment = comment ?: other.comment,
         location = location ?: other.location,
+        price = price ?: other.price,
+        volumePrices = other.volumePrices + volumePrices,
+        bought = bought + other.bought.filterKeys { it in newVolumes },
         readVolumes = readVolumes + other.readVolumes.filter { it in owned },
         loans = loans + other.loans.filterKeys { it in newVolumes },
     )
