@@ -21,7 +21,7 @@ data class ShoppingEntry(
 
 /** Séries qui ont quelque chose à acheter, dans l'ordre de la liste reçue. */
 fun shoppingList(series: List<Series>, releases: Map<Long, SeriesReleases>): List<ShoppingEntry> =
-    series.mapNotNull { s ->
+    series.filterNot { it.wish }.mapNotNull { s ->
         val newer = if (!s.watched) {
             emptyList()
         } else {

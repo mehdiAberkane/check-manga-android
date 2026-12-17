@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 fun SeriesListScreen(
     series: List<Series>,
     onOpen: (Long) -> Unit,
-    onAdd: (title: String, totalVolumes: Int?, cover: String?) -> Unit,
+    onAdd: (title: String, totalVolumes: Int?, cover: String?, wish: Boolean) -> Unit,
     onSearchSeries: suspend (String) -> Result<List<SeriesSuggestion>>,
     onExport: suspend (Uri) -> Boolean,
     onExportCsv: suspend (Uri) -> Boolean,
@@ -350,6 +350,7 @@ fun SeriesListScreen(
                     filter = listFilter,
                     sort = listSort,
                     showLent = listFilter == ListFilter.LENT || series.any { it.loans.isNotEmpty() },
+                    showWishlist = listFilter == ListFilter.WISHLIST || series.any { it.wish },
                     onFilter = onListFilter,
                     onSort = onListSort,
                 )
@@ -389,9 +390,9 @@ fun SeriesListScreen(
             initialTitle = "",
             initialTotal = null,
             onDismiss = { showAdd = false },
-            onConfirm = { title, total, cover, _ ->
+            onConfirm = { title, total, cover, details ->
                 showAdd = false
-                onAdd(title, total, cover)
+                onAdd(title, total, cover, details.wish)
             },
             onSearch = onSearchSeries,
         )

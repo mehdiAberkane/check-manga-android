@@ -34,6 +34,7 @@ private fun ListFilter.label(): Int = when (this) {
     ListFilter.WATCHED -> R.string.filter_watched
     ListFilter.NEW_RELEASE -> R.string.filter_new_release
     ListFilter.LENT -> R.string.filter_lent
+    ListFilter.WISHLIST -> R.string.filter_wishlist
 }
 
 private fun ListSort.label(): Int = when (this) {
@@ -49,6 +50,7 @@ fun ListOptionsRow(
     filter: ListFilter,
     sort: ListSort,
     showLent: Boolean,
+    showWishlist: Boolean,
     onFilter: (ListFilter) -> Unit,
     onSort: (ListSort) -> Unit,
 ) {
@@ -79,6 +81,7 @@ fun ListOptionsRow(
         }
         ListFilter.entries
             .filter { it != ListFilter.LENT || showLent }
+            .filter { it != ListFilter.WISHLIST || showWishlist }
             .forEach { option ->
                 FilterChip(
                     selected = filter == option,

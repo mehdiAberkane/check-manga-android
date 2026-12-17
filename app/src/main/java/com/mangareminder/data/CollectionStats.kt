@@ -22,7 +22,9 @@ data class CollectionStats(
 )
 
 /** Calculé sur la collection en mémoire ; à égalité, les séries sont rangées par titre. */
-fun collectionStats(series: List<Series>): CollectionStats {
+fun collectionStats(all: List<Series>): CollectionStats {
+    // Une envie n'est pas dans la collection.
+    val series = all.filterNot { it.wish }
     val byTitle = seriesOrder()
     return CollectionStats(
         series = series.size,

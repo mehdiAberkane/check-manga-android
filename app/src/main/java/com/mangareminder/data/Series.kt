@@ -39,15 +39,30 @@ data class Series(
     val comment: String? = null,
     /** Où la série est rangée (« étagère du salon »), au plus [MAX_LOCATION_LENGTH] caractères. */
     val location: String? = null,
+    /** Envie : série qu'on veut commencer sans en posséder aucun tome ; hors des statistiques et des achats. */
+    val wish: Boolean = false,
 ) {
-    val details: SeriesDetails get() = SeriesDetails(status, rating, comment, location)
+    val details: SeriesDetails get() = SeriesDetails(
+        status,
+        rating,
+        comment,
+        location,
+        wish,
+        canWish = ownedVolumes.isEmpty(),
+    )
 
     fun withDetails(details: SeriesDetails): Series = copy(
         status = details.status,
         rating = details.rating,
         comment = details.comment,
         location = details.location,
+        // Une série dont on possède un tome n'est plus une envie.
+        wish = details.wish && ownedVolumes.isEmpty(),
     )
+
+    /** Un tome de plus possédé : l'envie devient une série de la collection. */
+    fun withOwned(volumes: Collection<Int>): Series =
+        copy(ownedVolumes = ownedVolumes + volumes, wish = wish && volumes.isEmpty())
 
     val ownedCount: Int get() = ownedVolumes.size
 
@@ -93,6 +108,9 @@ data class SeriesDetails(
     val rating: Int? = null,
     val comment: String? = null,
     val location: String? = null,
+    val wish: Boolean = false,
+    /** Faux dès qu'un tome est possédé : l'envie n'a plus de sens (voir [Series.withDetails]). */
+    val canWish: Boolean = true,
 ) {
     /** Valeurs bornées : note hors de 1 à 5 ignorée, textes nettoyés et coupés, texte vide : aucun. */
     fun normalized(): SeriesDetails = copy(
