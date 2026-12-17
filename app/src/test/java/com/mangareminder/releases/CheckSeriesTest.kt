@@ -1,5 +1,6 @@
 package com.mangareminder.releases
 
+import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -46,5 +47,36 @@ class CheckSeriesTest {
         ) { s, _ -> found.add(s.id) }
         assertEquals(listOf(2L, 3L), found)
         assertEquals(listOf(CheckFailure.NETWORK), failures)
+    }
+
+    @Test
+    fun `une série terminée et complète ne déclenche aucune requête`() {
+        val finished =
+            Series(10, "Finie", totalVolumes = 2, ownedVolumes = setOf(1, 2), status = PublicationStatus.FINISHED)
+        val asked = mutableListOf<Long>()
+        val failures = checkSeries(listOf(finished), { 0 }, {
+            asked.add(it.id)
+            emptyList()
+        }) { _, _ -> }
+        assertEquals(emptyList<Long>(), asked)
+        assertEquals(emptyList<CheckFailure>(), failures)
+    }
+
+    @Test
+    fun `les autres séries sont toujours interrogées`() {
+        val complete = Series(10, "Complète", totalVolumes = 2, ownedVolumes = setOf(1, 2))
+        val series = listOf(
+            complete.copy(id = 1, status = PublicationStatus.FINISHED),
+            // Terminée mais incomplète, en pause, ou complète sans être déclarée terminée.
+            complete.copy(id = 2, ownedVolumes = setOf(1), status = PublicationStatus.FINISHED),
+            complete.copy(id = 3, status = PublicationStatus.PAUSED),
+            complete.copy(id = 4),
+        )
+        val asked = mutableListOf<Long>()
+        checkSeries(series, { it.id }, {
+            asked.add(it.id)
+            emptyList()
+        }) { _, _ -> }
+        assertEquals(listOf(2L, 3L, 4L), asked)
     }
 }

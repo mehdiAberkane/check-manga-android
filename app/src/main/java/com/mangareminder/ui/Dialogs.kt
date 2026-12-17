@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.MergeResult
+import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.formatVolumes
@@ -83,15 +85,23 @@ private fun SuggestionList(result: Result<List<SeriesSuggestion>>, onPick: (Seri
     }
 }
 
+private fun statusLabel(status: PublicationStatus): Int = when (status) {
+    PublicationStatus.ONGOING -> R.string.status_ongoing
+    PublicationStatus.FINISHED -> R.string.status_finished
+    PublicationStatus.PAUSED -> R.string.status_paused
+}
+
 @Composable
 fun SeriesDialog(
     heading: String,
     initialTitle: String,
     initialTotal: Int?,
     onDismiss: () -> Unit,
-    onConfirm: (title: String, totalVolumes: Int?, cover: String?) -> Unit,
+    onConfirm: (title: String, totalVolumes: Int?, cover: String?, status: PublicationStatus) -> Unit,
     /** Recherche de séries (ajout seulement) ; null : pas de bouton « Rechercher ». */
     onSearch: (suspend (String) -> Result<List<SeriesSuggestion>>)? = null,
+    /** Parution de la série (modification seulement) ; null : pas de choix, la série est en cours. */
+    initialStatus: PublicationStatus? = null,
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     // Proposition choisie : sa couverture n'est gardée que si le titre n'est pas modifié ensuite.
@@ -101,6 +111,7 @@ fun SeriesDialog(
     var searching by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var total by rememberSaveable { mutableStateOf(initialTotal?.toString() ?: "") }
+    var status by rememberSaveable { mutableStateOf(initialStatus ?: PublicationStatus.ONGOING) }
     val totalValue = total.toIntOrNull()
     val totalValid = total.isEmpty() || (totalValue != null && totalValue in 1..MAX_VOLUME)
 
@@ -151,11 +162,25 @@ fun SeriesDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                if (initialStatus != null) {
+                    Text(stringResource(R.string.status_label), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PublicationStatus.entries.forEach { option ->
+                            FilterChip(
+                                selected = status == option,
+                                onClick = { status = option },
+                                label = { Text(stringResource(statusLabel(option))) },
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }) },
+                onClick = {
+                    onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }, status)
+                },
                 enabled = title.isNotBlank() && totalValid,
             ) { Text(stringResource(R.string.action_save)) }
         },

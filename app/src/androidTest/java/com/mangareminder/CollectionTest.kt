@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
 import org.junit.Test
 
@@ -105,5 +106,20 @@ class CollectionTest : AppTest() {
         click(str(R.string.action_cancel))
         awaitText("Naruto")
         awaitSaved { saved -> saved.map { it.title }.toSet() == setOf("Naruto", "Bleach") }
+    }
+
+    @Test
+    fun editStatus_toFinished_isShownAndSaved() {
+        seed(naruto)
+        launch()
+        click("Naruto")
+        awaitText(str(R.string.tap_hint))
+        compose.onNodeWithContentDescription(str(R.string.action_edit)).performClick()
+        awaitText(str(R.string.status_label))
+        click(str(R.string.status_finished))
+        click(str(R.string.action_save))
+
+        awaitText(str(R.string.status_summary_finished))
+        awaitSaved { saved -> saved.single().status == PublicationStatus.FINISHED }
     }
 }

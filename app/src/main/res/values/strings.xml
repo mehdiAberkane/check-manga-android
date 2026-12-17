@@ -40,6 +40,13 @@
     <string name="suggest_last_volume">Dernier tome paru : %1$d</string>
     <string name="field_total">Nombre de tomes parus</string>
     <string name="field_total_hint">Optionnel : laisse vide si tu ne sais pas</string>
+    <string name="status_label">Parution</string>
+    <string name="status_ongoing">En cours</string>
+    <string name="status_finished">Terminée</string>
+    <string name="status_paused">En pause</string>
+    <string name="status_summary_finished">Parution terminée</string>
+    <string name="status_summary_paused">Parution en pause</string>
+    <string name="status_no_check">Série terminée et complète : plus de recherche de sorties.</string>
     <string name="add_volumes_title">Ajouter des tomes</string>
     <string name="field_owned">Tomes possédés</string>
     <!-- « 1-12 » : c'est ce que l'utilisateur tape, le trait d'union reste. -->

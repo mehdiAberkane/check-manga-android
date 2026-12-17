@@ -118,6 +118,7 @@ class SeriesRepository(dir: File) {
                         put("owned", JSONArray(s.ownedVolumes.sorted()))
                         if (s.watched) put("watched", true)
                         s.cover?.let { put("cover", it) }
+                        if (s.status != PublicationStatus.ONGOING) put("status", s.status.key)
                         if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
                         if (s.loans.isNotEmpty()) {
                             put(
@@ -185,6 +186,8 @@ class SeriesRepository(dir: File) {
                     watched = o.optBoolean("watched", false),
                     // Champ facultatif : une adresse invalide est ignorée plutôt que de refuser la sauvegarde.
                     cover = o.optString("cover").takeIf { isSafeCoverUrl(it) },
+                    // Champ facultatif : absent ou inconnu, la série est en cours de parution.
+                    status = PublicationStatus.fromKey(o.optString("status")),
                     readVolumes = readVolumes(o, volumes),
                     loans = loans(o, volumes),
                 )

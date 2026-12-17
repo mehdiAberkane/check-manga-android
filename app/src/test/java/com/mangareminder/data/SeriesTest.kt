@@ -124,4 +124,24 @@ class SeriesTest {
         assertEquals(listOf(a, b), listOf(b, a).sortedWith(seriesOrder()))
         assertEquals(listOf(a, b), listOf(a, b).sortedWith(seriesOrder()))
     }
+
+    @Test
+    fun `une série terminée et complète n'est plus interrogée pour les sorties`() {
+        val complete = Series(1, "A", totalVolumes = 2, ownedVolumes = setOf(1, 2))
+        assertTrue(complete.copy(status = PublicationStatus.FINISHED).skipsReleaseCheck)
+        // Complète mais pas déclarée terminée : un nouveau tome peut encore paraître.
+        assertFalse(complete.skipsReleaseCheck)
+        assertFalse(complete.copy(status = PublicationStatus.PAUSED).skipsReleaseCheck)
+        // Terminée mais incomplète : il reste des tomes à trouver, la recherche reste utile.
+        assertFalse(complete.copy(ownedVolumes = setOf(1), status = PublicationStatus.FINISHED).skipsReleaseCheck)
+    }
+
+    @Test
+    fun `la parution enregistrée est relue, en cours par défaut`() {
+        assertEquals(PublicationStatus.FINISHED, PublicationStatus.fromKey("finished"))
+        assertEquals(PublicationStatus.PAUSED, PublicationStatus.fromKey("paused"))
+        assertEquals(PublicationStatus.ONGOING, PublicationStatus.fromKey(null))
+        assertEquals(PublicationStatus.ONGOING, PublicationStatus.fromKey(""))
+        assertEquals(PublicationStatus.ONGOING, PublicationStatus.fromKey("inconnu"))
+    }
 }

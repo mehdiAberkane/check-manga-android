@@ -361,7 +361,7 @@ fun SeriesListScreen(
             initialTitle = "",
             initialTotal = null,
             onDismiss = { showAdd = false },
-            onConfirm = { title, total, cover ->
+            onConfirm = { title, total, cover, _ ->
                 showAdd = false
                 onAdd(title, total, cover)
             },
