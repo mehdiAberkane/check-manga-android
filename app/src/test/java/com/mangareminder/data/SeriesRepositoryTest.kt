@@ -199,4 +199,40 @@ class SeriesRepositoryTest {
         val unknown = "[{\"id\": 1, \"title\": \"A\", \"owned\": [1], \"status\": \"?\"}]"
         assertEquals(PublicationStatus.ONGOING, fromJson(unknown).single().status)
     }
+
+    @Test
+    fun `note, commentaire et emplacement survivent à un export puis un import`() {
+        val series = listOf(
+            Series(1, "A", rating = 5, comment = "Très bon, à relire.", location = "étagère du salon"),
+            Series(2, "B"),
+        )
+        val json = toJson(series)
+        assertEquals(series, fromJson(json))
+        // Sans valeur, rien n'est écrit : le fichier reste lisible par les anciennes versions.
+        assertEquals(1, Regex("\"rating\"").findAll(json).count())
+    }
+
+    @Test
+    fun `un commentaire, un emplacement ou une note hors bornes dans un import est refusé`() {
+        val tooLongComment = "x".repeat(MAX_COMMENT_LENGTH + 1)
+        val tooLongPlace = "x".repeat(MAX_LOCATION_LENGTH + 1)
+        listOf(
+            "\"comment\": \"$tooLongComment\"",
+            "\"location\": \"$tooLongPlace\"",
+            "\"rating\": 6",
+            "\"rating\": 0",
+        ).forEach { field ->
+            val json = "[{\"id\": 1, \"title\": \"A\", \"owned\": [1], $field}]"
+            assertThrows(field, JSONException::class.java) { fromJson(json) }
+        }
+    }
+
+    @Test
+    fun `la lecture de series_json coupe ou ignore au lieu de rendre la collection illisible`() {
+        val long = "x".repeat(MAX_COMMENT_LENGTH + 100)
+        val json = "[{\"id\": 1, \"title\": \"A\", \"owned\": [1], \"comment\": \"$long\", \"rating\": 9}]"
+        val series = SeriesRepository.fromStorage(json).single()
+        assertEquals(MAX_COMMENT_LENGTH, series.comment!!.length)
+        assertNull(series.rating)
+    }
 }

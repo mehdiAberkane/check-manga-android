@@ -26,7 +26,7 @@
     <string name="menu_before_import">Reprendre la collection d\'avant import</string>
     <string name="menu_check_update">Rechercher une mise à jour</string>
     <string name="new_series">Nouvelle série</string>
-    <string name="search_placeholder">Rechercher une série</string>
+    <string name="search_placeholder">Rechercher une série ou un emplacement</string>
     <string name="empty_collection">Aucune série pour l\'instant.\nAjoute ta première série avec le bouton en bas.</string>
     <string name="no_match">Aucune série ne correspond à « %1$s ».</string>
     <string name="watched_releases">Sorties surveillées</string>
@@ -40,6 +40,14 @@
     <string name="suggest_last_volume">Dernier tome paru : %1$d</string>
     <string name="field_total">Nombre de tomes parus</string>
     <string name="field_total_hint">Optionnel : laisse vide si tu ne sais pas</string>
+    <string name="rating_label">Note</string>
+    <string name="rating_chip">%1$d ★</string>
+    <string name="rating_summary">Note : %1$d/%2$d</string>
+    <string name="location_label">Emplacement</string>
+    <string name="location_hint">Optionnel : où la série est rangée</string>
+    <string name="location_summary">Rangée : %1$s</string>
+    <string name="comment_label">Commentaire</string>
+    <string name="sort_rating">Meilleure note</string>
     <string name="status_label">Parution</string>
     <string name="status_ongoing">En cours</string>
     <string name="status_finished">Terminée</string>

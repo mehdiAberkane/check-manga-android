@@ -119,6 +119,9 @@ class SeriesRepository(dir: File) {
                         if (s.watched) put("watched", true)
                         s.cover?.let { put("cover", it) }
                         if (s.status != PublicationStatus.ONGOING) put("status", s.status.key)
+                        s.rating?.let { put("rating", it) }
+                        s.comment?.let { put("comment", it) }
+                        s.location?.let { put("location", it) }
                         if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
                         if (s.loans.isNotEmpty()) {
                             put(
@@ -188,12 +191,35 @@ class SeriesRepository(dir: File) {
                     cover = o.optString("cover").takeIf { isSafeCoverUrl(it) },
                     // Champ facultatif : absent ou inconnu, la série est en cours de parution.
                     status = PublicationStatus.fromKey(o.optString("status")),
+                    rating = rating(o, strict = strictTitles),
+                    comment = text(o, "comment", MAX_COMMENT_LENGTH, strict = strictTitles),
+                    location = text(o, "location", MAX_LOCATION_LENGTH, strict = strictTitles),
                     readVolumes = readVolumes(o, volumes),
                     loans = loans(o, volumes),
                 )
             }
             if (series.distinctBy { it.id }.size != series.size) throw JSONException("Identifiants en double")
             return series
+        }
+
+        /**
+         * Champ facultatif « rating » : un fichier importé (strict) hors de 1 à 5 est refusé ; la lecture de
+         * series.json l'ignore plutôt que de rendre la collection illisible.
+         */
+        private fun rating(o: JSONObject, strict: Boolean): Int? {
+            if (o.isNull("rating")) return null
+            val value = o.getInt("rating")
+            if (value in 1..MAX_RATING) return value
+            if (strict) throw JSONException("Note invalide")
+            return null
+        }
+
+        /** Champ texte facultatif : trop long, refusé à l'import (strict), coupé à la lecture de series.json. */
+        private fun text(o: JSONObject, key: String, max: Int, strict: Boolean): String? {
+            if (o.isNull(key)) return null
+            val value = o.getString(key).trim()
+            if (strict && value.length > max) throw JSONException("Texte trop long : $key")
+            return value.cleaned(max)
         }
 
         /** Champ facultatif « read » ; seuls les tomes possédés sont gardés. */

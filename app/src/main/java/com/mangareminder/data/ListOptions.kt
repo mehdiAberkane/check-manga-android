@@ -4,7 +4,7 @@ package com.mangareminder.data
 
 enum class ListFilter { ALL, INCOMPLETE, COMPLETE, WATCHED, NEW_RELEASE, LENT }
 
-enum class ListSort { TITLE, ADDED, MISSING }
+enum class ListSort { TITLE, ADDED, MISSING, RATING }
 
 /**
  * Applique le filtre puis le tri à une liste déjà rangée par titre ([seriesOrder]).
@@ -38,6 +38,9 @@ fun applyListOptions(
         ListSort.ADDED -> filtered.sortedByDescending { it.id }
 
         ListSort.MISSING -> filtered.sortedByDescending { it.missingVolumes.size }
+
+        // Les mieux notées d'abord, les séries sans note à la fin (à égalité : ordre par titre).
+        ListSort.RATING -> filtered.sortedByDescending { it.rating ?: 0 }
     }
 }
 

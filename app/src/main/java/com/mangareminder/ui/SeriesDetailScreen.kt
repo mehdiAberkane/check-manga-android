@@ -74,9 +74,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mangareminder.R
+import com.mangareminder.data.MAX_RATING
 import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
+import com.mangareminder.data.SeriesDetails
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.CheckFailure
@@ -93,7 +95,7 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     onToggleVolume: (Int) -> Unit,
     onAddVolumes: (Set<Int>) -> Unit,
-    onEdit: (title: String, totalVolumes: Int?, status: PublicationStatus) -> Unit,
+    onEdit: (title: String, totalVolumes: Int?, details: SeriesDetails) -> Unit,
     onDelete: () -> Unit,
     releases: SeriesReleases?,
     checking: Boolean,
@@ -252,11 +254,11 @@ fun SeriesDetailScreen(
             heading = stringResource(R.string.edit_series),
             initialTitle = series.title,
             initialTotal = series.totalVolumes,
-            initialStatus = series.status,
+            initialDetails = series.details,
             onDismiss = { showEdit = false },
-            onConfirm = { title, total, _, status ->
+            onConfirm = { title, total, _, details ->
                 showEdit = false
-                onEdit(title, total, status)
+                onEdit(title, total, details)
             },
         )
     }
@@ -325,6 +327,9 @@ private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Uni
                     PublicationStatus.PAUSED -> Text(stringResource(R.string.status_summary_paused))
                     PublicationStatus.ONGOING -> Unit
                 }
+                series.rating?.let { Text(stringResource(R.string.rating_summary, it, MAX_RATING)) }
+                series.location?.let { Text(stringResource(R.string.location_summary, it)) }
+                series.comment?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (series.watched && series.skipsReleaseCheck) {
                     Text(stringResource(R.string.status_no_check), style = MaterialTheme.typography.bodyMedium)
                 }

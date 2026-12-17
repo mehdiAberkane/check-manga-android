@@ -43,5 +43,9 @@ fun volumeAnswers(series: List<Series>, query: String): List<VolumeAnswer> {
 /** Séries de la liste : celles qui correspondent à la recherche, plus celles d'une réponse « série + numéro ». */
 fun searchResults(series: List<Series>, query: String): List<Series> {
     val answered = volumeAnswers(series, query).map { it.series.id }.toSet()
-    return series.filter { matchesSearch(it.title, query) || it.id in answered }
+    // Le champ de recherche trouve aussi l'emplacement de rangement (« salon », « carton 3 »).
+    return series.filter {
+        matchesSearch(it.title, query) || it.location?.let { place -> matchesSearch(place, query) } == true ||
+            it.id in answered
+    }
 }

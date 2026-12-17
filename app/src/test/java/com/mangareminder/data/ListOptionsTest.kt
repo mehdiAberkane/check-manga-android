@@ -46,4 +46,16 @@ class ListOptionsTest {
         assertEquals(ListSort.TITLE, enumOrDefault("PRIX", ListSort.TITLE))
         assertEquals(ListFilter.ALL, enumOrDefault(null, ListFilter.ALL))
     }
+
+    @Test
+    fun `tri par note, les mieux notées d abord et les non notées à la fin`() {
+        val list = listOf(
+            Series(1, "A", rating = 3),
+            Series(2, "B"),
+            Series(3, "C", rating = 5),
+            Series(4, "D", rating = 3),
+        )
+        val sorted = applyListOptions(list, ListFilter.ALL, ListSort.RATING) { false }
+        assertEquals(listOf("C", "A", "D", "B"), sorted.map { it.title })
+    }
 }
