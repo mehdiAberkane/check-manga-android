@@ -33,7 +33,7 @@ class CollectionStoreTest {
         s.toggleVolume(id, 1)
         s.toggleVolume(id, 2)
         s.toggleVolume(id, 1)
-        s.editSeries(id, "Naruto (édition originale)", 72)
+        s.editSeries(id, "Naruto (édition originale)", 72, PublicationStatus.ONGOING)
         assertEquals(LoadResult.Ok(s.series.value), reload())
         assertEquals(setOf(2), s.series.value.single().ownedVolumes)
         assertEquals(5, saves)
@@ -239,8 +239,8 @@ class CollectionStoreTest {
         assertNull(s.addSeries("Naruto", 1000))
         assertEquals(0, saves)
         val id = s.addSeries("  Naruto  ", null)!!
-        s.editSeries(id, "", null)
-        s.editSeries(id, "Naruto", 0)
+        s.editSeries(id, "", null, PublicationStatus.ONGOING)
+        s.editSeries(id, "Naruto", 0, PublicationStatus.ONGOING)
         assertEquals(Series(id, "Naruto"), s.series.value.single())
     }
 

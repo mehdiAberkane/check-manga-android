@@ -178,4 +178,25 @@ class SeriesRepositoryTest {
             SeriesRepository.corruptCopiesToDelete(names),
         )
     }
+
+    @Test
+    fun `la parution fait l'aller-retour, et seule une valeur utile est écrite`() {
+        val series = listOf(
+            Series(1, "A", status = PublicationStatus.FINISHED),
+            Series(2, "B", status = PublicationStatus.PAUSED),
+            Series(3, "C"),
+        )
+        val json = toJson(series)
+        assertEquals(series, fromJson(json))
+        // « en cours » est la valeur par défaut : rien n'est écrit (fichier identique à celui des anciennes versions).
+        assertEquals(2, Regex("\"status\"").findAll(json).count())
+    }
+
+    @Test
+    fun `une sauvegarde sans parution, ou avec une valeur inconnue, relit la série en cours`() {
+        val old = "[{\"id\": 1, \"title\": \"A\", \"owned\": [1]}]"
+        assertEquals(PublicationStatus.ONGOING, fromJson(old).single().status)
+        val unknown = "[{\"id\": 1, \"title\": \"A\", \"owned\": [1], \"status\": \"?\"}]"
+        assertEquals(PublicationStatus.ONGOING, fromJson(unknown).single().status)
+    }
 }

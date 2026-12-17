@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.mangareminder.R
 import com.mangareminder.data.MAX_VOLUME
+import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.releases.CheckError
@@ -92,7 +93,7 @@ fun SeriesDetailScreen(
     onBack: () -> Unit,
     onToggleVolume: (Int) -> Unit,
     onAddVolumes: (Set<Int>) -> Unit,
-    onEdit: (title: String, totalVolumes: Int?) -> Unit,
+    onEdit: (title: String, totalVolumes: Int?, status: PublicationStatus) -> Unit,
     onDelete: () -> Unit,
     releases: SeriesReleases?,
     checking: Boolean,
@@ -251,10 +252,11 @@ fun SeriesDetailScreen(
             heading = stringResource(R.string.edit_series),
             initialTitle = series.title,
             initialTotal = series.totalVolumes,
+            initialStatus = series.status,
             onDismiss = { showEdit = false },
-            onConfirm = { title, total, _ ->
+            onConfirm = { title, total, _, status ->
                 showEdit = false
-                onEdit(title, total)
+                onEdit(title, total, status)
             },
         )
     }
@@ -318,6 +320,14 @@ private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Uni
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(ownedSummary(series), style = MaterialTheme.typography.titleMedium)
+                when (series.status) {
+                    PublicationStatus.FINISHED -> Text(stringResource(R.string.status_summary_finished))
+                    PublicationStatus.PAUSED -> Text(stringResource(R.string.status_summary_paused))
+                    PublicationStatus.ONGOING -> Unit
+                }
+                if (series.watched && series.skipsReleaseCheck) {
+                    Text(stringResource(R.string.status_no_check), style = MaterialTheme.typography.bodyMedium)
+                }
                 when {
                     series.isComplete -> Text(stringResource(R.string.series_complete))
 

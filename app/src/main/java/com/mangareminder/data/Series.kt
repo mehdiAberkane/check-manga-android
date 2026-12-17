@@ -5,6 +5,19 @@ import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
+/** Où en est la parution de la série (choix de l'utilisateur). */
+enum class PublicationStatus(val key: String) {
+    ONGOING("ongoing"),
+    FINISHED("finished"),
+    PAUSED("paused"),
+    ;
+
+    companion object {
+        /** Relit la valeur enregistrée ; en cours si elle manque (ancienne sauvegarde) ou est inconnue. */
+        fun fromKey(key: String?): PublicationStatus = entries.firstOrNull { it.key == key } ?: ONGOING
+    }
+}
+
 data class Series(
     val id: Long,
     val title: String,
@@ -19,8 +32,12 @@ data class Series(
     val readVolumes: Set<Int> = emptySet(),
     /** Tomes prêtés, parmi les tomes possédés : à qui et depuis quand. */
     val loans: Map<Int, Loan> = emptyMap(),
+    val status: PublicationStatus = PublicationStatus.ONGOING,
 ) {
     val ownedCount: Int get() = ownedVolumes.size
+
+    /** Terminée et complète : plus rien ne peut sortir, la recherche de sorties (quota Google Books) l'ignore. */
+    val skipsReleaseCheck: Boolean get() = status == PublicationStatus.FINISHED && isComplete
 
     /** Retire un tome de la collection, avec son statut de lecture et son prêt. */
     fun withoutVolume(volume: Int): Series =

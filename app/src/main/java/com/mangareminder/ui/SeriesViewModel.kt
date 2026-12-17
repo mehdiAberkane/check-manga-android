@@ -16,6 +16,7 @@ import com.mangareminder.backup.BackupStatus
 import com.mangareminder.backup.readAtMost
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
+import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.ScanMatch
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesRepository
@@ -272,7 +273,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun suggestSeries(query: String): Result<List<SeriesSuggestion>> =
         withContext(Dispatchers.IO) { runCatching { GoogleBooksSource.suggest(query) } }
 
-    fun editSeries(id: Long, title: String, totalVolumes: Int?) = store.editSeries(id, title, totalVolumes)
+    fun editSeries(id: Long, title: String, totalVolumes: Int?, status: PublicationStatus) =
+        store.editSeries(id, title, totalVolumes, status)
 
     fun deleteSeries(id: Long) = store.deleteSeries(id)
 

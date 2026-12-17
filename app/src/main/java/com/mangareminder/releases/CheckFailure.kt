@@ -41,7 +41,8 @@ fun shouldRetry(failures: List<CheckFailure>, checked: Int, attempt: Int): Boole
     attempt < MAX_CHECK_RETRIES
 
 /**
- * Interroge les séries [watched], celles vérifiées il y a le plus longtemps d'abord : si le quota
+ * Interroge les séries [watched] (sauf les séries terminées et complètes), celles vérifiées il y a le plus
+ * longtemps d'abord : si le quota
  * s'épuise en route, ce sont les autres qui attendent. Au premier dépassement de quota, plus aucune
  * requête n'est envoyée ; les séries restantes sont comptées comme non vérifiées.
  *
@@ -54,7 +55,7 @@ fun checkSeries(
     onFound: (Series, List<Release>) -> Unit,
 ): List<CheckFailure> {
     val failures = mutableListOf<CheckFailure>()
-    val ordered = watched.sortedBy(lastCheckedAt)
+    val ordered = watched.filterNot { it.skipsReleaseCheck }.sortedBy(lastCheckedAt)
     for ((index, series) in ordered.withIndex()) {
         var failure: CheckFailure? = null
         var found = emptyList<Release>()

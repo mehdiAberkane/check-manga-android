@@ -281,7 +281,7 @@ private fun MangaReminderApp(
             onBack = { selectedId = null },
             onToggleVolume = { viewModel.toggleVolume(selected.id, it) },
             onAddVolumes = { viewModel.addVolumes(selected.id, it) },
-            onEdit = { title, total -> viewModel.editSeries(selected.id, title, total) },
+            onEdit = { title, total, status -> viewModel.editSeries(selected.id, title, total, status) },
             onDelete = {
                 viewModel.deleteSeries(selected.id)
                 selectedId = null
