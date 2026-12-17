@@ -14,6 +14,7 @@ import com.mangareminder.R
 import com.mangareminder.backup.AutoBackup
 import com.mangareminder.backup.BackupStatus
 import com.mangareminder.backup.readAtMost
+import com.mangareminder.data.CsvLabels
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
 import com.mangareminder.data.ScanMatch
@@ -21,6 +22,7 @@ import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesDetails
 import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.UndoAction
+import com.mangareminder.data.collectionCsv
 import com.mangareminder.data.enumOrDefault
 import com.mangareminder.data.matchScannedBook
 import com.mangareminder.data.normalizeIsbn
@@ -299,6 +301,16 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         writeDocument(uri, SeriesRepository.toJson(series.value).toByteArray())
     }
 
+    /** Export lisible (tableur) : les en-têtes et la parution viennent de strings.xml. */
+    suspend fun exportCsvTo(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        val app = getApplication<Application>()
+        val labels = CsvLabels(
+            columns = CSV_COLUMN_LABELS.map(app::getString),
+            status = { app.getString(statusLabel(it)) },
+        )
+        writeDocument(uri, collectionCsv(series.value, labels).toByteArray(Charsets.UTF_8))
+    }
+
     /**
      * « wt » : sans lui, certains fournisseurs gardent la fin d'un fichier plus long. Relu ensuite :
      * la réussite n'est annoncée que si le fichier contient exactement ce qui a été écrit.
@@ -381,3 +393,16 @@ sealed interface ScanState {
     /** Saisie au clavier, avec le code déjà lu et la raison (introuvable, réseau…) s'il y en a une. */
     data class Manual(val isbn: String? = null, @param:StringRes val message: Int? = null) : ScanState
 }
+
+/** En-têtes du CSV, dans l'ordre des colonnes de collectionCsv. */
+private val CSV_COLUMN_LABELS = listOf(
+    R.string.csv_col_title,
+    R.string.csv_col_owned_count,
+    R.string.csv_col_owned,
+    R.string.csv_col_missing,
+    R.string.csv_col_total,
+    R.string.csv_col_status,
+    R.string.csv_col_rating,
+    R.string.csv_col_location,
+    R.string.csv_col_comment,
+)

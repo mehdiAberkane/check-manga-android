@@ -84,6 +84,7 @@ fun SeriesListScreen(
     onAdd: (title: String, totalVolumes: Int?, cover: String?) -> Unit,
     onSearchSeries: suspend (String) -> Result<List<SeriesSuggestion>>,
     onExport: suspend (Uri) -> Boolean,
+    onExportCsv: suspend (Uri) -> Boolean,
     pendingImport: List<Series>?,
     onReadBackup: suspend (Uri) -> Boolean,
     /** null : aucune collection d'avant import à reprendre. */
@@ -154,6 +155,17 @@ fun SeriesListScreen(
             }
         }
     }
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                snackbar.showSnackbar(
+                    resources.getString(if (onExportCsv(uri)) R.string.export_done else R.string.export_failed),
+                )
+            }
+        }
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -217,6 +229,14 @@ fun SeriesListScreen(
                             onClick = {
                                 menuOpen = false
                                 exportLauncher.launch("manga-reminder-${LocalDate.now()}.json")
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.menu_export_csv)) },
+                            enabled = series.isNotEmpty(),
+                            onClick = {
+                                menuOpen = false
+                                csvLauncher.launch("manga-reminder-${LocalDate.now()}.csv")
                             },
                         )
                         DropdownMenuItem(

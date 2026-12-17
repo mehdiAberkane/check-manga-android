@@ -242,6 +242,7 @@ private fun MangaReminderApp(
             onAdd = { title, total, cover -> selectedId = viewModel.addSeries(title, total, cover) },
             onSearchSeries = viewModel::suggestSeries,
             onExport = viewModel::exportTo,
+            onExportCsv = viewModel::exportCsvTo,
             pendingImport = pendingImport,
             onReadBackup = viewModel::readBackup,
             onRestoreBeforeImport = if (hasBeforeImport) {

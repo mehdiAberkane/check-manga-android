@@ -136,4 +136,25 @@ class ImportExportTest : AppTest() {
         awaitText(str(R.string.import_invalid))
         compose.onNodeWithText("Naruto").assertIsDisplayed()
     }
+
+    @Test
+    fun exportCsv_isReadableByASpreadsheetAndNeverAFormula() {
+        seed(naruto, Series(id = 3, title = "=1+1", ownedVolumes = setOf(1)), Series(id = 4, title = "Été"))
+        val target = cacheFile("collection.csv")
+        pickFile(Intent.ACTION_CREATE_DOCUMENT, target)
+        launch()
+        openMenu(str(R.string.menu_export_csv))
+
+        awaitText(str(R.string.export_done))
+        val bytes = target.readBytes()
+        // Marque UTF-8 pour que le tableur lise les accents.
+        assertEquals(listOf(0xEF, 0xBB, 0xBF), bytes.take(3).map { it.toInt() and 0xFF })
+        val lines = bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF").trimEnd().split("\r\n")
+        assertEquals(str(R.string.csv_col_title), lines.first().substringBefore(";"))
+        assertEquals(4, lines.size)
+        assertEquals(true, lines.any { it.startsWith("Naruto;2;") })
+        assertEquals(true, lines.any { it.startsWith("Été;") })
+        // Un titre « =1+1 » est précédé d'une apostrophe : le tableur l'affiche sans le calculer.
+        assertEquals(true, lines.any { it.startsWith("'=1+1;") })
+    }
 }
