@@ -143,6 +143,8 @@
     <string name="lent_volumes">Prêtés : %1$s</string>
     <string name="lent_volume_to">tome %1$d (%2$s)</string>
     <string name="filter_lent">Prêtés</string>
+    <string name="filter_wishlist">Envies</string>
+    <string name="wish_label">Envie : je n\'en possède encore aucun tome</string>
     <string name="filter_all">Toutes</string>
     <string name="filter_incomplete">Incomplètes</string>
     <string name="filter_complete">Complètes</string>

@@ -104,7 +104,7 @@ class CollectionStore(
 
     /** @return l'id de la série ajoutée, ou null si rien n'a été ajouté (valeurs invalides, collection pleine). */
     @Synchronized
-    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long? {
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null, wish: Boolean = false): Long? {
         val name = validTitle(title, totalVolumes) ?: return null
         if (!_loaded.value || _unreadable.value) return null
         if (_series.value.size >= maxSeries) {
@@ -114,7 +114,7 @@ class CollectionStore(
         // Deux ajouts dans la même milliseconde ne doivent pas partager un id.
         val id = freeSeriesId(_series.value.mapTo(HashSet()) { it.id }, clock())
         val safeCover = cover?.takeIf { isSafeCoverUrl(it) }
-        update { it + Series(id = id, title = name, totalVolumes = totalVolumes, cover = safeCover) }
+        update { it + Series(id = id, title = name, totalVolumes = totalVolumes, cover = safeCover, wish = wish) }
         return id
     }
 
@@ -169,13 +169,13 @@ class CollectionStore(
             ) {
                 it.withoutVolume(volume)
             } else {
-                it.copy(ownedVolumes = it.ownedVolumes + volume)
+                it.withOwned(listOf(volume))
             }
         }
     }
 
     fun addVolumes(id: Long, volumes: Set<Int>) = updateSeries(id) {
-        it.copy(ownedVolumes = it.ownedVolumes + volumes.filter { v -> v in 1..MAX_VOLUME })
+        it.withOwned(volumes.filter { v -> v in 1..MAX_VOLUME })
     }
 
     /** Retire des tomes (annulation d'un scan en série) ; ceux qui ne sont plus possédés sont ignorés. */

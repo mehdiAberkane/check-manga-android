@@ -2,7 +2,7 @@ package com.mangareminder.data
 
 // --- Filtres et tris de la liste des séries, sans dépendance Android (testé en unitaire). ---
 
-enum class ListFilter { ALL, INCOMPLETE, COMPLETE, WATCHED, NEW_RELEASE, LENT }
+enum class ListFilter { ALL, INCOMPLETE, COMPLETE, WATCHED, NEW_RELEASE, LENT, WISHLIST }
 
 enum class ListSort { TITLE, ADDED, MISSING, RATING }
 
@@ -17,19 +17,23 @@ fun applyListOptions(
     sort: ListSort,
     hasNewRelease: (Series) -> Boolean,
 ): List<Series> {
+    // Les envies ont leur filtre : elles ne se mêlent pas aux autres séries.
+    val owned = series.filterNot { it.wish }
     val filtered = when (filter) {
-        ListFilter.ALL -> series
+        ListFilter.WISHLIST -> series.filter { it.wish }
+
+        ListFilter.ALL -> owned
 
         // Une série en cours sans trou n'est ni complète ni incomplète : elle n'a pas de manquant connu.
-        ListFilter.INCOMPLETE -> series.filter { it.missingVolumes.isNotEmpty() }
+        ListFilter.INCOMPLETE -> owned.filter { it.missingVolumes.isNotEmpty() }
 
-        ListFilter.COMPLETE -> series.filter { it.isComplete }
+        ListFilter.COMPLETE -> owned.filter { it.isComplete }
 
-        ListFilter.WATCHED -> series.filter { it.watched }
+        ListFilter.WATCHED -> owned.filter { it.watched }
 
-        ListFilter.NEW_RELEASE -> series.filter { it.watched && hasNewRelease(it) }
+        ListFilter.NEW_RELEASE -> owned.filter { it.watched && hasNewRelease(it) }
 
-        ListFilter.LENT -> series.filter { it.loans.isNotEmpty() }
+        ListFilter.LENT -> owned.filter { it.loans.isNotEmpty() }
     }
     return when (sort) {
         ListSort.TITLE -> filtered

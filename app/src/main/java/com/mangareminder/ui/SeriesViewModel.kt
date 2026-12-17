@@ -326,8 +326,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissCollectionFull() = store.dismissCollectionFull()
 
-    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null): Long? =
-        store.addSeries(title, totalVolumes, cover)
+    fun addSeries(title: String, totalVolumes: Int?, cover: String? = null, wish: Boolean = false): Long? =
+        store.addSeries(title, totalVolumes, cover, wish)
 
     /** Séries Google Books proposées pour ce titre. */
     suspend fun suggestSeries(query: String): Result<List<SeriesSuggestion>> =

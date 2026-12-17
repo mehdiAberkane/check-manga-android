@@ -122,6 +122,7 @@ class SeriesRepository(dir: File) {
                         s.rating?.let { put("rating", it) }
                         s.comment?.let { put("comment", it) }
                         s.location?.let { put("location", it) }
+                        if (s.wish && s.ownedVolumes.isEmpty()) put("wish", true)
                         if (s.readVolumes.isNotEmpty()) put("read", JSONArray(s.readVolumes.sorted()))
                         if (s.loans.isNotEmpty()) {
                             put(
@@ -194,6 +195,8 @@ class SeriesRepository(dir: File) {
                     rating = rating(o, strict = strictTitles),
                     comment = text(o, "comment", MAX_COMMENT_LENGTH, strict = strictTitles),
                     location = text(o, "location", MAX_LOCATION_LENGTH, strict = strictTitles),
+                    // Champ facultatif ; une envie qui possède déjà un tome n'en est plus une.
+                    wish = o.optBoolean("wish", false) && volumes.isEmpty(),
                     readVolumes = readVolumes(o, volumes),
                     loans = loans(o, volumes),
                 )

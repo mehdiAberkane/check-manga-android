@@ -7,11 +7,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -120,6 +123,8 @@ fun SeriesDialog(
     var rating by rememberSaveable { mutableStateOf(initialDetails?.rating ?: 0) }
     var comment by rememberSaveable { mutableStateOf(initialDetails?.comment ?: "") }
     var location by rememberSaveable { mutableStateOf(initialDetails?.location ?: "") }
+    var wish by rememberSaveable { mutableStateOf(initialDetails?.wish ?: false) }
+    val canWish = initialDetails == null || initialDetails.canWish
     val totalValue = total.toIntOrNull()
     val totalValid = total.isEmpty() || (totalValue != null && totalValue in 1..MAX_VOLUME)
 
@@ -170,6 +175,18 @@ fun SeriesDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                // À la modification, seulement tant qu'aucun tome n'est possédé.
+                if (canWish) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.toggleable(value = wish, role = Role.Checkbox, onValueChange = {
+                            wish = it
+                        }),
+                    ) {
+                        Checkbox(checked = wish, onCheckedChange = null)
+                        Text(stringResource(R.string.wish_label), Modifier.padding(start = 8.dp))
+                    }
+                }
                 if (initialDetails != null) {
                     Text(stringResource(R.string.status_label), style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -212,7 +229,7 @@ fun SeriesDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    val details = SeriesDetails(status, rating.takeIf { it > 0 }, comment, location)
+                    val details = SeriesDetails(status, rating.takeIf { it > 0 }, comment, location, wish && canWish)
                     onConfirm(title.trim(), totalValue, chosenCover.takeIf { title == chosenTitle }, details)
                 },
                 enabled = title.isNotBlank() && totalValid,
