@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     /** Demande d'ouverture de la liste « À acheter » (widget), consommée par l'écran. */
     private val openShopping = mutableStateOf(false)
+    private val openUpcoming = mutableStateOf(false)
 
     /** Série à ouvrir (notification de sortie), consommée par l'écran ; id inconnu : rien. */
     private val openSeriesId = mutableStateOf<Long?>(null)
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) {
             openShopping.value = intent.getBooleanExtra(EXTRA_SHOPPING, false)
+            openUpcoming.value = intent.getBooleanExtra(EXTRA_UPCOMING, false)
             openSeriesId.value = seriesIdOf(intent)
             checkUpdate.value = intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)
         }
@@ -71,6 +73,8 @@ class MainActivity : ComponentActivity() {
                     MangaReminderApp(
                         openShopping = openShopping.value,
                         onShoppingOpened = { openShopping.value = false },
+                        openUpcoming = openUpcoming.value,
+                        onUpcomingOpened = { openUpcoming.value = false },
                         openSeriesId = openSeriesId.value,
                         onSeriesOpened = { openSeriesId.value = null },
                         checkUpdate = checkUpdate.value,
@@ -85,6 +89,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(EXTRA_SHOPPING, false)) openShopping.value = true
+        if (intent.getBooleanExtra(EXTRA_UPCOMING, false)) openUpcoming.value = true
         seriesIdOf(intent)?.let { openSeriesId.value = it }
         if (intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) checkUpdate.value = true
     }
@@ -95,6 +100,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SHOPPING = "com.mangareminder.SHOPPING"
+        const val EXTRA_UPCOMING = "com.mangareminder.UPCOMING"
         const val EXTRA_SERIES_ID = "com.mangareminder.SERIES_ID"
         const val EXTRA_CHECK_UPDATE = "com.mangareminder.CHECK_UPDATE"
     }
@@ -104,6 +110,8 @@ class MainActivity : ComponentActivity() {
 private fun MangaReminderApp(
     openShopping: Boolean,
     onShoppingOpened: () -> Unit,
+    openUpcoming: Boolean,
+    onUpcomingOpened: () -> Unit,
     openSeriesId: Long?,
     onSeriesOpened: () -> Unit,
     checkUpdate: Boolean,
@@ -187,6 +195,16 @@ private fun MangaReminderApp(
             showStats = false
             showShopping = true
             onShoppingOpened()
+        }
+    }
+
+    LaunchedEffect(openUpcoming) {
+        if (openUpcoming) {
+            selectedId = null
+            showShopping = false
+            showStats = false
+            showUpcoming = true
+            onUpcomingOpened()
         }
     }
 

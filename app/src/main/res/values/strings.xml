@@ -125,6 +125,14 @@
     <string name="backup_folder_refused">Ce dossier ne peut pas être utilisé pour la sauvegarde.</string>
     <string name="widget_label">Tomes à acheter</string>
     <string name="widget_description">Tomes à acheter et prochaines sorties de tes séries surveillées</string>
+    <string name="widget_next_label">Prochaine sortie</string>
+    <string name="widget_next_description">La prochaine sortie attendue parmi tes séries surveillées</string>
+    <string name="widget_next_none">Aucune sortie annoncée</string>
+    <plurals name="widget_next_in_days">
+        <item quantity="one">dans %d jour</item>
+        <item quantity="many">dans %d jours</item>
+        <item quantity="other">dans %d jours</item>
+    </plurals>
     <string name="widget_nothing_to_buy">Collection à jour</string>
     <string name="widget_no_release">Aucune sortie trouvée pour les séries surveillées</string>
     <string name="widget_release_line">%1$s · %2$s</string>

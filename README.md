@@ -83,6 +83,9 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Widget d'écran d'accueil « Tomes à acheter » : nombre de tomes à acheter (manquants, plus les tomes
   déjà parus après le dernier connu des séries surveillées) et les 3 prochaines sorties. Mis à jour après
   chaque modification et chaque vérification des sorties ; un appui ouvre la liste « À acheter ».
+- Widget « Prochaine sortie » : la prochaine sortie attendue parmi les séries surveillées (couverture si elle
+  est déjà dans le cache de l'app, titre, tome, jours restants), lue dans le cache des sorties sans requête
+  réseau. Sans sortie annoncée, il l'indique ; un appui ouvre « Prochaines sorties ».
 - Apparence (menu ⋮) : thème comme le téléphone / clair / sombre, noir pur (OLED), couleurs du téléphone
   (Material You, Android 12+) ou couleur principale au choix, taille des cases des tomes, fond d'écran tiré
   de la galerie (sélecteur de photos, sans permission), copié et réduit dans l'app, atténué par un filtre

@@ -45,6 +45,7 @@ object MangaWidgetUpdater {
     fun update(context: Context, series: List<Series>, releases: Map<Long, SeriesReleases>) {
         val summary = widgetSummary(series, releases)
         if (gate.shouldRedraw(summary)) draw(context, summary)
+        NextReleaseWidgetUpdater.update(context, series, releases)
     }
 
     /**
@@ -57,9 +58,12 @@ object MangaWidgetUpdater {
             LoadResult.Missing -> emptyList()
             LoadResult.Unreadable -> return
         }
-        val summary = widgetSummary(series, readReleases(context))
+        val releases = readReleases(context)
+        val summary = widgetSummary(series, releases)
         gate.shouldRedraw(summary)
         draw(context, summary)
+        // Mêmes fichiers : le second widget est mis à jour avec le premier.
+        NextReleaseWidgetUpdater.update(context, series, releases)
     }
 
     private fun draw(context: Context, summary: WidgetSummary) {
@@ -103,7 +107,7 @@ object MangaWidgetUpdater {
         }
     }
 
-    private fun readReleases(context: Context): Map<Long, SeriesReleases> = runCatching {
+    internal fun readReleases(context: Context): Map<Long, SeriesReleases> = runCatching {
         val file = File(context.filesDir, "releases.json")
         if (!file.exists() ||
             file.length() > MAX_RELEASE_CACHE_BYTES

@@ -45,6 +45,19 @@
                 android:resource="@xml/widget_info" />
         </receiver>
 
+        <!-- Second widget : la prochaine sortie attendue. -->
+        <receiver
+            android:name=".widget.NextReleaseWidget"
+            android:exported="true"
+            android:label="@string/widget_next_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_release_info" />
+        </receiver>
+
         <!-- Bouton « Je l'ai » des notifications de sortie (appelé seulement par nos notifications). -->
         <receiver
             android:name=".releases.OwnedVolumeReceiver"
