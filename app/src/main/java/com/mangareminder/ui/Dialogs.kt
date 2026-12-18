@@ -3,6 +3,7 @@ package com.mangareminder.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -203,7 +204,10 @@ fun SeriesDialog(
                         singleLine = true,
                     )
                     Text(stringResource(R.string.status_label), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // FlowRow : les puces passent à la ligne au lieu d'être écrasées dans la boîte étroite.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         PublicationStatus.entries.forEach { option ->
                             FilterChip(
                                 selected = status == option,
@@ -213,7 +217,9 @@ fun SeriesDialog(
                         }
                     }
                     Text(stringResource(R.string.rating_label), style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         (1..MAX_RATING).forEach { value ->
                             FilterChip(
                                 selected = rating == value,
