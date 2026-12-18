@@ -140,7 +140,9 @@ private fun MangaReminderApp(
     val unreadable by viewModel.collectionUnreadable.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val startScan = {
+    // target : série dont la fiche lance le scan (le livre n'est rapproché que d'elle), null depuis la liste.
+    val startScan = { target: Long? ->
+        viewModel.scanFor(target)
         startBarcodeScan(context, onCode = viewModel::lookupIsbn, onUnavailable = viewModel::scanManually)
     }
     val batch by viewModel.batch.collectAsStateWithLifecycle()
@@ -293,7 +295,7 @@ private fun MangaReminderApp(
             onOpenUpcoming = { showUpcoming = true },
             onOpenStats = { showStats = true },
             onOpenApiKey = { showApiKey = true },
-            onScan = startScan,
+            onScan = { startScan(null) },
             onScanBatch = {
                 viewModel.startBatch()
                 scanNext()
@@ -336,6 +338,7 @@ private fun MangaReminderApp(
             onLend = { volume, to -> viewModel.lend(selected.id, volume, to) },
             onReturnLoan = { volume -> viewModel.returnLoan(selected.id, volume) },
             onSetVolumePrice = { volume, cents -> viewModel.setVolumePrice(selected.id, volume, cents) },
+            onScan = { startScan(selected.id) },
             gridMinSize = appearance.gridSize.minDp.dp,
             hasApiKey = apiKeyMask != null,
             onOpenApiKey = { showApiKey = true },
@@ -368,9 +371,11 @@ private fun MangaReminderApp(
             onIsbn = viewModel::lookupIsbn,
             onScanAgain = {
                 viewModel.dismissScan()
-                startScan()
+                startScan(viewModel.scanTarget)
             },
             onMarkOwned = viewModel::markScannedOwned,
+            onApplyCover = viewModel::applyScannedCover,
+            onAddOtherBook = viewModel::addScannedOtherBook,
             onCreateSeries = { selectedId = viewModel.createScannedSeries(it) },
             onDismiss = viewModel::dismissScan,
         )
