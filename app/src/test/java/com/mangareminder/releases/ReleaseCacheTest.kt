@@ -108,4 +108,26 @@ class ReleaseCacheTest {
         val tooHigh = releaseCacheFromJson("""{"1":{"checkedAt":5,"remindedMax":5000,"releases":[]}}""")
         assertEquals(999, tooHigh.getValue(1L).remindedMax)
     }
+
+    @Test
+    fun `ISBN gardé à l'aller-retour, ancien cache sans ISBN relu`() {
+        val data = mapOf(1L to SeriesReleases(5, listOf(release().copy(isbn = "9782723489775")), 0))
+        assertEquals(data, releaseCacheFromJson(releaseCacheToJson(data)))
+        val old = releaseCacheFromJson(
+            """{"1":{"checkedAt":5,"releases":[{"volume":2,"title":"One Piece 2","source":"Google Books"}]}}""",
+        )
+        assertNull(old.getValue(1L).releases.single().isbn)
+    }
+
+    @Test
+    fun `ISBN invalide du cache ignoré sans perdre la sortie`() {
+        val bad = listOf("97827234897AB", "9782723489776", "9".repeat(10_000), "978-2-7234-8977-5 ")
+        val read = bad.map {
+            releaseCacheFromJson(
+                """{"1":{"checkedAt":5,"releases":[{"volume":2,"title":"T2","source":"s","isbn":"$it"}]}}""",
+            ).getValue(1L).releases.single().isbn
+        }
+        // Tirets et espaces enlevés : seul le dernier, valide, est gardé (normalisé).
+        assertEquals(listOf(null, null, null, "9782723489775"), read)
+    }
 }

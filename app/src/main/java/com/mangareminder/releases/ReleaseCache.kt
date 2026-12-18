@@ -1,5 +1,6 @@
 package com.mangareminder.releases
 
+import com.mangareminder.data.normalizeIsbn
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -35,6 +36,7 @@ fun Release.sanitized(): Release? {
         date = date?.takeIf { it.matches(RELEASE_DATE) },
         link = link?.takeIf { isSafeLink(it) },
         cover = cover?.takeIf { isSafeCoverUrl(it) },
+        isbn = isbn?.let { safeIsbn(it) },
     )
 }
 
@@ -44,6 +46,12 @@ private val BOOK_PAGE = Regex("https://(books\\.google\\.(com|[a-z]{2}|com?\\.[a
 /** Lien ouvert depuis la fiche série : page d'un livre chez Google en HTTPS, longueur raisonnable. */
 fun isSafeLink(link: String): Boolean =
     link.length <= MAX_LINK_LENGTH && link.none { it.isWhitespace() } && BOOK_PAGE.matches(link)
+
+// Un ISBN fait 13 caractères, tirets et espaces compris : 20 laisse de la marge.
+private const val MAX_ISBN_INPUT_LENGTH = 20
+
+/** ISBN valide (clé de contrôle), sans tirets ; null sinon. Une valeur trop longue est rejetée d'emblée. */
+fun safeIsbn(raw: String): String? = raw.takeIf { it.length <= MAX_ISBN_INPUT_LENGTH }?.let { normalizeIsbn(it) }
 
 /** Bornes communes à l'écriture et à la relecture. */
 fun SeriesReleases.sanitized(): SeriesReleases = SeriesReleases(
@@ -74,6 +82,7 @@ fun releaseCacheToJson(data: Map<Long, SeriesReleases>): String {
                                     put("source", r.source)
                                     r.link?.let { put("link", it) }
                                     r.cover?.let { put("cover", it) }
+                                    r.isbn?.let { put("isbn", it) }
                                 },
                             )
                         }
@@ -106,6 +115,8 @@ fun releaseCacheFromJson(text: String): Map<Long, SeriesReleases> {
                 source = r.optString("source"),
                 link = r.optString("link").takeIf { it.isNotEmpty() },
                 cover = r.optString("cover").takeIf { it.isNotEmpty() },
+                // Absent des caches écrits avant MR-71.
+                isbn = r.optString("isbn").takeIf { it.isNotEmpty() },
             )
         }
         // remindedMax : absent des caches écrits avant le rappel du jour de sortie.
