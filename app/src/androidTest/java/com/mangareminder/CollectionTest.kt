@@ -3,14 +3,20 @@ package com.mangareminder
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import com.mangareminder.data.MAX_RATING
 import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Parcours de la collection : ajouter, cocher, chercher, supprimer et annuler. */
@@ -122,6 +128,30 @@ class CollectionTest : AppTest() {
 
         awaitText(str(R.string.status_summary_finished))
         awaitSaved { saved -> saved.single().status == PublicationStatus.FINISHED }
+    }
+
+    @Test
+    fun editDialog_chipsAreNotSquashed_andFiveStarsIsSaved() {
+        seed(naruto)
+        launch()
+        click("Naruto")
+        awaitText(str(R.string.tap_hint))
+        compose.onNodeWithContentDescription(str(R.string.action_edit)).performClick()
+        awaitText(str(R.string.rating_label))
+
+        // Une puce écrasée par le bord de la boîte est plus étroite (note) ou passe sur deux lignes (parution).
+        val oneStar = compose.onNodeWithText(str(R.string.rating_chip, 1)).performScrollTo().getUnclippedBoundsInRoot()
+        val fiveStars = compose.onNodeWithText(str(R.string.rating_chip, MAX_RATING)).performScrollTo()
+        val fiveBounds = fiveStars.getUnclippedBoundsInRoot()
+        assertTrue("5 ★ écrasée", fiveBounds.width >= oneStar.width)
+        val ongoing = compose.onNodeWithText(str(R.string.status_ongoing)).performScrollTo().getUnclippedBoundsInRoot()
+        val paused = compose.onNodeWithText(str(R.string.status_paused)).performScrollTo().getUnclippedBoundsInRoot()
+        assertEquals("« En pause » sur deux lignes", ongoing.height.value, paused.height.value, 0.5f)
+
+        fiveStars.assertIsDisplayed().performClick()
+        click(str(R.string.action_save))
+        awaitText(str(R.string.rating_summary, MAX_RATING, MAX_RATING))
+        awaitSaved { saved -> saved.single().rating == MAX_RATING }
     }
 
     @Test
