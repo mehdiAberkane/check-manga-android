@@ -5,6 +5,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Une source de sorties de tomes. D'autres sources (manga-news…) pourront s'ajouter. */
@@ -84,8 +85,21 @@ object GoogleBooksSource : ReleaseSource {
                 source = name,
                 link = info.optString("infoLink").takeIf { isSafeLink(it) },
                 cover = normalizeCoverUrl(info.optJSONObject("imageLinks")?.optString("thumbnail")),
+                isbn = parseIsbnIdentifier(info.optJSONArray("industryIdentifiers")),
             ).sanitized()
         }
+    }
+}
+
+/**
+ * ISBN d'un livre Google Books (`volumeInfo.industryIdentifiers`) : ISBN_13 d'abord, ISBN_10 sinon.
+ * Un identifiant invalide (lettres, longueur, clé de contrôle) est ignoré.
+ */
+fun parseIsbnIdentifier(identifiers: JSONArray?): String? {
+    if (identifiers == null) return null
+    val entries = (0 until minOf(identifiers.length(), 10)).mapNotNull { identifiers.optJSONObject(it) }
+    return listOf("ISBN_13", "ISBN_10").firstNotNullOfOrNull { type ->
+        entries.filter { it.optString("type") == type }.firstNotNullOfOrNull { safeIsbn(it.optString("identifier")) }
     }
 }
 

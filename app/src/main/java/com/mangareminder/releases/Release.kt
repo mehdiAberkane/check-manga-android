@@ -16,6 +16,8 @@ data class Release(
     val link: String?,
     /** Miniature de la couverture (https, Google Books), si la source en donne une. */
     val cover: String? = null,
+    /** ISBN du livre (13 ou 10 chiffres, clé de contrôle vérifiée), si la source en donne un. */
+    val isbn: String? = null,
 ) {
     /** Vrai seulement pour une date complète postérieure à aujourd'hui. */
     fun isUpcoming(today: LocalDate = LocalDate.now()): Boolean =
@@ -171,13 +173,17 @@ fun formatReleaseDate(date: String?): String? {
 
 /**
  * Garde un tome par numéro, en préférant la date la plus précise puis la plus ancienne (une
- * réédition ne remplace pas la sortie d'origine), avec une couverture si l'un des livres en a une.
+ * réédition ne remplace pas la sortie d'origine), avec une couverture et un ISBN si l'un des livres
+ * en a un.
  */
 fun mergeReleases(releases: List<Release>): List<Release> = releases.groupBy { it.volume }
     .map { (_, sameVolume) ->
         val best = sameVolume.maxWith(
             compareBy<Release> { it.date?.length ?: 0 }.thenByDescending { it.date.orEmpty() },
         )
-        best.copy(cover = best.cover ?: sameVolume.firstNotNullOfOrNull { it.cover })
+        best.copy(
+            cover = best.cover ?: sameVolume.firstNotNullOfOrNull { it.cover },
+            isbn = best.isbn ?: sameVolume.firstNotNullOfOrNull { it.isbn },
+        )
     }
     .sortedByDescending { it.volume }

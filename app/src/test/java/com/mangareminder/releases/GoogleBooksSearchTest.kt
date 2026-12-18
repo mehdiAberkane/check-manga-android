@@ -50,4 +50,49 @@ class GoogleBooksSearchTest {
         assertEquals("2020-03-18", merged.single().date)
         assertEquals("c", merged.single().cover)
     }
+
+    private fun isbnOf(identifiers: String): String? {
+        val json = """{"items":[{"volumeInfo":{"title":"One Piece Tome 3","language":"fr",
+            "industryIdentifiers":$identifiers}}]}"""
+        return GoogleBooksSource.parse(json, "One Piece").single().isbn
+    }
+
+    @Test
+    fun `ISBN_13 préféré à ISBN_10`() {
+        val both = """[{"type":"ISBN_10","identifier":"2723489779"},{"type":"ISBN_13","identifier":"9782723489775"}]"""
+        assertEquals("9782723489775", isbnOf(both))
+    }
+
+    @Test
+    fun `ISBN_10 seul gardé`() {
+        assertEquals(
+            "2723489779",
+            isbnOf("""[{"type":"OTHER","identifier":"UOM:39015"},{"type":"ISBN_10","identifier":"2723489779"}]"""),
+        )
+    }
+
+    @Test
+    fun `sans identifiant ou identifiant piégé, pas d'ISBN`() {
+        assertNull(isbnOf("[]"))
+        assertNull(isbnOf("\"pas un tableau\""))
+        assertNull(isbnOf("""[{"type":"ISBN_13","identifier":"97827234897AB"}]"""))
+        assertNull(isbnOf("""[{"type":"ISBN_13","identifier":"9782723489776"}]"""))
+        assertNull(isbnOf("""[{"type":"ISBN_13","identifier":"${"9".repeat(5000)}9782723489775"}]"""))
+        // Un mauvais ISBN_13 n'empêche pas de garder un ISBN_10 valide.
+        assertEquals(
+            "2723489779",
+            isbnOf("""[{"type":"ISBN_13","identifier":"abc"},{"type":"ISBN_10","identifier":"2723489779"}]"""),
+        )
+    }
+
+    @Test
+    fun `fusion garde le premier ISBN connu`() {
+        val merged = mergeReleases(
+            listOf(
+                Release(1, "T01", "2025-08-20", "test", null),
+                Release(1, "Tome 1", "2020-03", "test", null, isbn = "9782723489775"),
+            ),
+        )
+        assertEquals("9782723489775", merged.single().isbn)
+    }
 }
