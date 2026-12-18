@@ -211,6 +211,15 @@
     <string name="upcoming_section_published">Déjà parus, pas encore achetés</string>
     <string name="upcoming_empty">Aucune sortie connue. Active la cloche d\'une série pour surveiller ses nouveaux tomes.</string>
     <string name="shopping_title">À acheter</string>
+    <string name="buy_action">Acheter…</string>
+    <string name="buy_title">Acheter : %1$s</string>
+    <string name="buy_search_at">Chercher chez…</string>
+    <string name="buy_search_at_volume">Tome %1$d : chercher chez…</string>
+    <string name="buy_hint">Ouvre une recherche dans le navigateur, par ISBN quand il est connu. Liens neutres, sans affiliation.</string>
+    <string name="buy_no_browser">Aucune application ne peut ouvrir ce lien.</string>
+    <string name="buy_retailers">Revendeurs</string>
+    <string name="buy_default_retailer">Revendeur par défaut</string>
+    <string name="buy_shown_retailers">Dans le menu « Chercher chez… »</string>
     <string name="action_share">Partager</string>
     <string name="shopping_empty">Rien à acheter : ta collection est à jour.</string>
     <string name="shopping_only_upcoming">Rien de disponible pour l\'instant, seulement des tomes à paraître.</string>
