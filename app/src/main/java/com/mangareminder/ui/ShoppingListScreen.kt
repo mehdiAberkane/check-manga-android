@@ -22,9 +22,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.mangareminder.R
 import com.mangareminder.data.Series
 import com.mangareminder.data.ShoppingEntry
+import com.mangareminder.data.buyVolumes
 import com.mangareminder.data.formatPrice
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.data.shoppingList
@@ -57,6 +63,8 @@ fun ShoppingListScreen(
     val entries = remember(series, releases) { shoppingList(series, releases) }
     val available = entries.sumOf { it.availableCount() }
     val total = remember(entries) { shoppingTotal(entries) }
+    // Série dont on cherche les tomes chez un revendeur.
+    var buyFor by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
         topBar = {
@@ -134,15 +142,22 @@ fun ShoppingListScreen(
                     }
                 }
                 items(entries, key = { it.series.id }) { entry ->
-                    ShoppingCard(entry, onClick = { onOpen(entry.series.id) })
+                    ShoppingCard(entry, onClick = { onOpen(entry.series.id) }, onBuy = { buyFor = entry.series.id })
                 }
             }
         }
     }
+    entries.find { it.series.id == buyFor }?.let { entry ->
+        BuyDialog(
+            entry.series.title,
+            buyVolumes(entry.series, releases[entry.series.id]),
+            onDismiss = { buyFor = null },
+        )
+    }
 }
 
 @Composable
-private fun ShoppingCard(entry: ShoppingEntry, onClick: () -> Unit) {
+private fun ShoppingCard(entry: ShoppingEntry, onClick: () -> Unit, onBuy: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.series.title, style = MaterialTheme.typography.titleMedium)
@@ -158,6 +173,9 @@ private fun ShoppingCard(entry: ShoppingEntry, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+            TextButton(onClick = onBuy, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.buy_action))
             }
         }
     }

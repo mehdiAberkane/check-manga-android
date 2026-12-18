@@ -80,6 +80,7 @@ import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.PublicationStatus
 import com.mangareminder.data.Series
 import com.mangareminder.data.SeriesDetails
+import com.mangareminder.data.buyVolumes
 import com.mangareminder.data.formatVolumes
 import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.CheckFailure
@@ -134,6 +135,7 @@ fun SeriesDetailScreen(
     var showEdit by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     var showAddVolumes by rememberSaveable { mutableStateOf(false) }
+    var showBuy by rememberSaveable { mutableStateOf(false) }
 
     // Série en cours (total inconnu) : on affiche jusqu'au dernier tome possédé,
     // suivi d'une case « + » pour marquer le tome suivant.
@@ -199,7 +201,12 @@ fun SeriesDetailScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SummaryCard(series, cover = series.cover ?: releases.autoCover(), onChooseCover = onSearchCovers)
+                SummaryCard(
+                    series,
+                    cover = series.cover ?: releases.autoCover(),
+                    onChooseCover = onSearchCovers,
+                    onBuy = { showBuy = true }.takeIf { buyVolumes(series, releases).isNotEmpty() },
+                )
             }
             if (series.watched) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -306,6 +313,9 @@ fun SeriesDetailScreen(
             },
         )
     }
+    if (showBuy) {
+        BuyDialog(series.title, buyVolumes(series, releases), onDismiss = { showBuy = false })
+    }
     if (showAddVolumes) {
         AddVolumesDialog(
             onDismiss = { showAddVolumes = false },
@@ -318,7 +328,7 @@ fun SeriesDetailScreen(
 }
 
 @Composable
-private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Unit) {
+private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Unit, onBuy: (() -> Unit)? = null) {
     val missing = series.missingVolumes
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -365,6 +375,11 @@ private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Uni
                 }
                 TextButton(onClick = onChooseCover, contentPadding = PaddingValues(0.dp)) {
                     Text(stringResource(R.string.cover_choose))
+                }
+                onBuy?.let {
+                    TextButton(onClick = it, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.buy_action))
+                    }
                 }
             }
         }

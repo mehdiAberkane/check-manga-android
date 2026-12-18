@@ -83,6 +83,11 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   dans `series.json` (champ `cover`, facultatif) et donc dans l'export.
 - Liste « À acheter » (menu ⋮) : tomes manquants et nouveaux tomes trouvés par la surveillance (parus ou à
   paraître), toutes séries confondues, avec un bouton Partager (texte simple, ex. « One Piece : 45, 47-48 »).
+- « Acheter… » (liste « À acheter » et fiche d'une série) : pour chaque tome à acheter, un bouton ouvre une
+  recherche chez le revendeur par défaut, un menu « Chercher chez… » chez les autres (Amazon.fr, Fnac,
+  Cdiscount, Cultura, Leslibraires.fr, Place des Libraires, Momox). Recherche par ISBN quand la surveillance
+  l'a trouvé, sinon par « titre tome n ». Liens neutres, sans affiliation : rien ne part avant le toucher.
+  Revendeur par défaut et revendeurs du menu se règlent dans la fenêtre (bouton « Revendeurs »).
 - « Statistiques » (menu ⋮) : nombre de séries, de tomes possédés, de séries complètes, de tomes
   manquants, de séries surveillées, de tomes lus et prêtés, puis les séries les plus fournies et celles où il
   manque le plus de tomes (un appui ouvre la fiche).
