@@ -20,6 +20,11 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   collection sont cochés d'eux-mêmes. À la fermeture du scanner, un récapitulatif liste les tomes ajoutés,
   déjà possédés et non reconnus (livres d'une série absente de la collection : aucune série n'est créée), avec
   « Tout annuler » pour retirer les tomes ajoutés.
+- Scanner un tome depuis la fiche d'une série (icône code-barres) : le livre n'est rapproché que de cette
+  série. Un tome absent est coché avec « Je l'ai acheté », et la couverture du livre (Google Books) est
+  proposée : case cochée d'office si la série n'a pas de couverture choisie, décochée sinon (une couverture
+  choisie n'est jamais remplacée sans le demander). Un livre qui ne semble pas être de cette série n'est
+  ajouté qu'après confirmation (« L'ajouter comme tome n »).
 - Liste d'envies : cocher « Envie » en ajoutant une série qu'on veut commencer. Elle n'apparaît que sous le filtre
   « Envies », hors des statistiques et de la liste à acheter, et entre dans la collection dès le premier tome
   coché. Champ facultatif `wish` dans `series.json` (donc dans l'export).

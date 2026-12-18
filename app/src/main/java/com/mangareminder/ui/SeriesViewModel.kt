@@ -28,7 +28,9 @@ import com.mangareminder.data.batchEntryFor
 import com.mangareminder.data.collectionCsv
 import com.mangareminder.data.enumOrDefault
 import com.mangareminder.data.matchScannedBook
+import com.mangareminder.data.matchScannedBookFor
 import com.mangareminder.data.normalizeIsbn
+import com.mangareminder.data.parseIsbnBook
 import com.mangareminder.data.parseIsbnLookup
 import com.mangareminder.data.volumesToUndo
 import com.mangareminder.releases.CheckError
@@ -215,6 +217,15 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     /** Tome scanné : recherche en cours, résultat, ou saisie manuelle de l'ISBN. */
     val scan: StateFlow<ScanState?> = _scan.asStateFlow()
 
+    /** Série dont la fiche a lancé le scan (null : depuis la liste) ; le livre n'est rapproché que d'elle. */
+    var scanTarget: Long? = null
+        private set
+
+    /** Avant d'ouvrir le scanner : depuis la fiche d'une série ([seriesId]) ou depuis la liste (null). */
+    fun scanFor(seriesId: Long?) {
+        scanTarget = seriesId
+    }
+
     /** Scanner indisponible (pas de services Play…) : saisie de l'ISBN au clavier. */
     fun scanManually() {
         _scan.value = ScanState.Manual()
@@ -229,19 +240,23 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
         _scan.value = ScanState.Looking(isbn)
         viewModelScope.launch {
-            val title = withContext(Dispatchers.IO) {
+            val book = withContext(Dispatchers.IO) {
                 runCatching {
-                    parseIsbnLookup(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
+                    parseIsbnBook(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
                 }
             }
             // La recherche peut avoir été fermée entre-temps.
             if (_scan.value != ScanState.Looking(isbn)) return@launch
-            _scan.value = title.fold(
+            _scan.value = book.fold(
                 onSuccess = { found ->
                     if (found == null) {
                         ScanState.Manual(isbn, R.string.scan_not_found)
                     } else {
-                        ScanState.Found(isbn, matchScannedBook(series.value, found))
+                        // Depuis une fiche : seulement cette série (si elle existe encore), sinon toute la collection.
+                        val target = scanTarget?.let { id -> series.value.find { it.id == id } }
+                        val match = target?.let { matchScannedBookFor(it, found.title) }
+                            ?: matchScannedBook(series.value, found.title)
+                        ScanState.Found(isbn, match, found.cover)
                     }
                 },
                 onFailure = { ScanState.Manual(isbn, R.string.scan_lookup_failed) },
@@ -249,10 +264,32 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun markScannedOwned(match: ScanMatch.InCollection) {
+    /** Coche le tome scanné ; [cover] : couverture du livre, si l'utilisateur a choisi de l'utiliser. */
+    fun markScannedOwned(match: ScanMatch.InCollection, cover: String? = null) {
         addVolumes(match.series.id, setOf(match.volume))
+        cover?.let { store.setCover(match.series.id, it) }
+        refreshScannedSeries(match)
+    }
+
+    /** Tome déjà possédé : seule la couverture du livre scanné est enregistrée. */
+    fun applyScannedCover(match: ScanMatch.InCollection, cover: String) {
+        store.setCover(match.series.id, cover)
+        refreshScannedSeries(match)
+    }
+
+    private fun refreshScannedSeries(match: ScanMatch.InCollection) {
         val updated = series.value.find { it.id == match.series.id } ?: return
         (_scan.value as? ScanState.Found)?.let { _scan.value = it.copy(match = match.copy(series = updated)) }
+    }
+
+    /** Livre qui ne ressemble pas à la série de la fiche, ajouté quand même après confirmation. */
+    fun addScannedOtherBook(match: ScanMatch.OtherBook) {
+        val volume = match.volume ?: return
+        addVolumes(match.series.id, setOf(volume))
+        val updated = series.value.find { it.id == match.series.id } ?: return
+        (_scan.value as? ScanState.Found)?.let {
+            _scan.value = it.copy(match = ScanMatch.InCollection(updated, volume))
+        }
     }
 
     /** Crée la série proposée, avec le tome scanné s'il a été reconnu ; renvoie son id, null si refusée. */
@@ -448,7 +485,9 @@ sealed interface CoverSearch {
 
 sealed interface ScanState {
     data class Looking(val isbn: String) : ScanState
-    data class Found(val isbn: String, val match: ScanMatch) : ScanState
+
+    /** [cover] : miniature de la couverture du livre trouvé, s'il y en a une. */
+    data class Found(val isbn: String, val match: ScanMatch, val cover: String? = null) : ScanState
 
     /** Saisie au clavier, avec le code déjà lu et la raison (introuvable, réseau…) s'il y en a une. */
     data class Manual(val isbn: String? = null, @param:StringRes val message: Int? = null) : ScanState

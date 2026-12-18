@@ -37,6 +37,8 @@ fun batchEntryFor(match: ScanMatch, isbn: String): BatchEntry = when (match) {
 
     // Pas de création de série en rafale : le titre deviné serait rarement le bon.
     is ScanMatch.NewSeries -> BatchEntry.Unrecognized(match.bookTitle.ifBlank { isbn })
+
+    is ScanMatch.OtherBook -> BatchEntry.Unrecognized(match.bookTitle.ifBlank { isbn })
 }
 
 /** Tomes à retirer pour annuler l'ensemble, par série. */

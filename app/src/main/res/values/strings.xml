@@ -252,6 +252,12 @@
     <string name="scan_search">Chercher</string>
     <string name="scan_not_found">Livre introuvable sur Google Books.</string>
     <string name="scan_lookup_failed">Google Books ne répond pas (quota ?). Réessaie plus tard.</string>
+    <string name="scan_volume">Scanner un tome</string>
+    <string name="scan_other_book">Ce livre ne semble pas être un tome de %1$s.</string>
+    <string name="scan_add_as_volume">L\'ajouter comme tome %1$d</string>
+    <string name="scan_use_cover">Utiliser cette couverture</string>
+    <string name="scan_replace_cover">Remplacer la couverture choisie par celle-ci</string>
+    <string name="scan_apply_cover">Enregistrer la couverture</string>
     <string name="unreadable_title">Collection illisible</string>
     <string name="unreadable_text">Le fichier de ta collection n\'a pas pu être lu (fichier abîmé ou erreur de lecture). Il n\'a pas été modifié et une copie a été mise de côté. Choisis comment continuer :</string>
     <string name="unreadable_restore">Restaurer la dernière sauvegarde automatique</string>

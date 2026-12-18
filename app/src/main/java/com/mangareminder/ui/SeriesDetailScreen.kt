@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -110,6 +111,8 @@ fun SeriesDetailScreen(
     onLend: (volume: Int, to: String) -> Unit,
     onReturnLoan: (volume: Int) -> Unit,
     onSetVolumePrice: (volume: Int, cents: Int?) -> Unit,
+    /** Scanne un tome de cette série : il est coché, et sa couverture proposée. */
+    onScan: () -> Unit,
     gridMinSize: Dp = 60.dp,
     hasApiKey: Boolean = false,
     onOpenApiKey: () -> Unit = {},
@@ -163,6 +166,12 @@ fun SeriesDetailScreen(
                             contentDescription = stringResource(
                                 if (series.watched) R.string.watch_stop else R.string.watch_start,
                             ),
+                        )
+                    }
+                    IconButton(onClick = onScan) {
+                        Icon(
+                            painterResource(R.drawable.ic_scan_barcode),
+                            contentDescription = stringResource(R.string.scan_volume),
                         )
                     }
                     IconButton(onClick = { showEdit = true }) {

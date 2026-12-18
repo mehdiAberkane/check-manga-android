@@ -4,12 +4,17 @@ import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,9 +25,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -31,6 +38,8 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mangareminder.R
 import com.mangareminder.data.ScanBatch
 import com.mangareminder.data.ScanMatch
+import com.mangareminder.data.coverCheckedByDefault
+import com.mangareminder.data.coverToOffer
 import com.mangareminder.data.normalizeIsbn
 
 /**
@@ -55,10 +64,19 @@ fun ScanDialog(
     state: ScanState,
     onIsbn: (String) -> Unit,
     onScanAgain: () -> Unit,
-    onMarkOwned: (ScanMatch.InCollection) -> Unit,
+    onMarkOwned: (ScanMatch.InCollection, String?) -> Unit,
+    onApplyCover: (ScanMatch.InCollection, String) -> Unit,
+    onAddOtherBook: (ScanMatch.OtherBook) -> Unit,
     onCreateSeries: (ScanMatch.NewSeries) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Couverture du livre proposée pour la série : jamais appliquée sans la case cochée.
+    val found = state as? ScanState.Found
+    val inCollection = found?.match as? ScanMatch.InCollection
+    val offeredCover = inCollection?.let { coverToOffer(it.series, found.cover) }
+    var useCover by rememberSaveable(offeredCover) {
+        mutableStateOf(inCollection != null && coverCheckedByDefault(inCollection.series))
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.scan_title)) },
@@ -70,14 +88,24 @@ fun ScanDialog(
                 }
 
                 is ScanState.Found -> when (val match = state.match) {
-                    is ScanMatch.InCollection -> Text(
-                        stringResource(
-                            if (match.owned) R.string.answer_owned else R.string.answer_missing,
-                            match.series.title,
-                            match.volume,
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
+                    is ScanMatch.InCollection -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            stringResource(
+                                if (match.owned) R.string.answer_owned else R.string.answer_missing,
+                                match.series.title,
+                                match.volume,
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        offeredCover?.let { cover ->
+                            OfferedCover(
+                                cover = cover,
+                                replaces = !coverCheckedByDefault(match.series),
+                                checked = useCover,
+                                onCheckedChange = { useCover = it },
+                            )
+                        }
+                    }
 
                     is ScanMatch.NewSeries -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
@@ -85,6 +113,14 @@ fun ScanDialog(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(stringResource(R.string.scan_not_in_collection))
+                    }
+
+                    is ScanMatch.OtherBook -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.scan_book, match.bookTitle),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(stringResource(R.string.scan_other_book, match.series.title))
                     }
                 }
 
@@ -94,15 +130,31 @@ fun ScanDialog(
         confirmButton = {
             when (state) {
                 is ScanState.Found -> when (val match = state.match) {
-                    is ScanMatch.InCollection -> if (match.owned) {
-                        TextButton(onClick = onScanAgain) { Text(stringResource(R.string.scan_again)) }
-                    } else {
-                        TextButton(onClick = { onMarkOwned(match) }) { Text(stringResource(R.string.action_bought)) }
+                    is ScanMatch.InCollection -> when {
+                        !match.owned -> TextButton(onClick = {
+                            onMarkOwned(match, offeredCover?.takeIf { useCover })
+                        }) {
+                            Text(stringResource(R.string.action_bought))
+                        }
+
+                        offeredCover != null && useCover -> TextButton(onClick = {
+                            onApplyCover(match, offeredCover)
+                        }) {
+                            Text(stringResource(R.string.scan_apply_cover))
+                        }
+
+                        else -> TextButton(onClick = onScanAgain) { Text(stringResource(R.string.scan_again)) }
                     }
 
                     is ScanMatch.NewSeries -> TextButton(onClick = { onCreateSeries(match) }) {
                         Text(stringResource(R.string.scan_create_series, match.suggestedTitle))
                     }
+
+                    is ScanMatch.OtherBook -> match.volume?.let { volume ->
+                        TextButton(onClick = { onAddOtherBook(match) }) {
+                            Text(stringResource(R.string.scan_add_as_volume, volume))
+                        }
+                    } ?: TextButton(onClick = onScanAgain) { Text(stringResource(R.string.scan_again)) }
                 }
 
                 else -> {}
@@ -110,6 +162,20 @@ fun ScanDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** Couverture du livre scanné, avec la case qui décide si la série la prend. */
+@Composable
+private fun OfferedCover(cover: String, replaces: Boolean, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+    ) {
+        CoverImage(cover, contentDescription = null, modifier = Modifier.width(56.dp).aspectRatio(2f / 3f))
+        Checkbox(checked = checked, onCheckedChange = null)
+        Text(stringResource(if (replaces) R.string.scan_replace_cover else R.string.scan_use_cover))
+    }
 }
 
 /** Saisie de l'ISBN au clavier : secours si le scanner n'est pas disponible ou si la recherche a échoué. */

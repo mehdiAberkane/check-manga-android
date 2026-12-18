@@ -36,6 +36,48 @@ class IsbnTest {
     }
 
     @Test
+    fun `couverture du livre lue, en https et seulement chez Google Books`() {
+        val book = parseIsbnBook(
+            """{"items": [{"volumeInfo": {"title": "Naruto", "subtitle": "Tome 3",
+                "imageLinks": {"thumbnail": "http://books.google.com/books/content?id=abc&printsec=frontcover&img=1&edge=curl"}}}]}""",
+        )
+        assertEquals("Naruto - Tome 3", book?.title)
+        assertEquals("https://books.google.com/books/content?id=abc&printsec=frontcover&img=1", book?.cover)
+        // Hôte inconnu : couverture ignorée, le titre reste.
+        val evil = parseIsbnBook(
+            """{"items": [{"volumeInfo": {"title": "Naruto", "imageLinks": {"thumbnail": "https://evil.example/x.jpg"}}}]}""",
+        )
+        assertEquals(ScannedBook("Naruto"), evil)
+        assertNull(parseIsbnBook("""{"items": [{"volumeInfo": {"title": " "}}]}"""))
+        // Titre borné.
+        val long = parseIsbnBook("""{"items": [{"volumeInfo": {"title": "${"x".repeat(500)}"}}]}""")
+        assertEquals(SeriesRepository.MAX_TITLE_LENGTH, long?.title?.length)
+    }
+
+    @Test
+    fun `scan depuis la fiche, rapproché seulement de cette série`() {
+        val naruto = Series(2, "Naruto", ownedVolumes = setOf(1))
+        assertEquals(ScanMatch.InCollection(naruto, 3), matchScannedBookFor(naruto, "Naruto - Tome 3"))
+        // Un autre livre n'est jamais rattaché à la série sans confirmation : numéro proposé, ou rien.
+        assertEquals(ScanMatch.OtherBook(naruto, "Bleach - Tome 7", 7), matchScannedBookFor(naruto, "Bleach - Tome 7"))
+        assertEquals(ScanMatch.OtherBook(naruto, "Akira", null), matchScannedBookFor(naruto, "Akira"))
+    }
+
+    @Test
+    fun `couverture proposée, case cochée d'office seulement sans couverture choisie`() {
+        val cover = "https://books.google.com/books/content?id=abc"
+        val noCover = Series(1, "Naruto")
+        val chosen = noCover.copy(cover = "https://books.google.com/books/content?id=old")
+        assertEquals(cover, coverToOffer(noCover, cover))
+        assertTrue(coverCheckedByDefault(noCover))
+        assertEquals(cover, coverToOffer(chosen, cover))
+        assertFalse(coverCheckedByDefault(chosen))
+        // Déjà la sienne, ou pas de couverture : rien à proposer.
+        assertNull(coverToOffer(chosen.copy(cover = cover), cover))
+        assertNull(coverToOffer(noCover, null))
+    }
+
+    @Test
     fun `tome d'une série de la collection`() {
         val onePiece = Series(1, "One Piece", ownedVolumes = setOf(44))
         val naruto = Series(2, "Naruto")

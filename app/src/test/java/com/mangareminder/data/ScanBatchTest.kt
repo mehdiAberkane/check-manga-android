@@ -27,6 +27,10 @@ class ScanBatchTest {
             BatchEntry.Unrecognized("9782871292258"),
             batchEntryFor(ScanMatch.NewSeries("", "", null), "9782871292258"),
         )
+        assertEquals(
+            BatchEntry.Unrecognized("Bleach - Tome 7"),
+            batchEntryFor(ScanMatch.OtherBook(Series(1, "Naruto"), "Bleach - Tome 7", 7), "9782871292258"),
+        )
     }
 
     @Test
