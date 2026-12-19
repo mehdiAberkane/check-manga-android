@@ -9,7 +9,7 @@ activityCompose = "1.13.0"
 lifecycle = "2.11.1"
 work = "2.12.0"
 junit = "4.13.2"
-json = "20260814"
+json = "20261213"
 # Tests sur émulateur (app/src/androidTest) : lancés en local, voir README.
 androidxTestExt = "1.3.0"
 androidxTestRunner = "1.7.0"
