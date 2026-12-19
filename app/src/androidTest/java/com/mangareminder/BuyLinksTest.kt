@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
+import com.mangareminder.data.BuyFormat
 import com.mangareminder.data.BuyVolume
 import com.mangareminder.data.Retailer
 import com.mangareminder.data.Series
@@ -85,6 +86,21 @@ class BuyLinksTest : AppTest() {
         compose.onNodeWithContentDescription(str(R.string.buy_search_at_volume, 3)).performClick()
         awaitText(Retailer.CULTURA.label)
         assertTrue(compose.onAllNodes(hasText(Retailer.FNAC.label)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun ebookChoice_searchesByTitleInTheDigitalShelf_andIsKept() {
+        show(listOf(BuyVolume(3, "9782871292258")))
+        click(str(R.string.buy_format_ebook))
+        clickFirst(Retailer.AMAZON.label)
+        compose.waitUntil(TIMEOUT_MS) { opened.isNotEmpty() }
+        // L'ISBN connu est celui du papier : l'e-book se cherche par titre, au rayon Kindle.
+        assertEquals("https://www.amazon.fr/s?k=Naruto+tome+3&i=digital-text", opened.last())
+        assertEquals(BuyFormat.EBOOK, BuyLinkPrefs.read(context).format)
+
+        compose.onNodeWithContentDescription(str(R.string.buy_search_at_volume, 3)).performClick()
+        awaitText(Retailer.KOBO.label)
+        assertTrue(compose.onAllNodes(hasText(Retailer.MOMOX.label)).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

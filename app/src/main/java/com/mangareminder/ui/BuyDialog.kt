@@ -18,6 +18,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.mangareminder.R
+import com.mangareminder.data.BuyFormat
 import com.mangareminder.data.BuyLinkSettings
 import com.mangareminder.data.BuyVolume
 import com.mangareminder.data.Retailer
@@ -54,13 +56,18 @@ private const val PREFS = "buy_links"
 object BuyLinkPrefs {
     fun read(context: Context): BuyLinkSettings {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return buyLinkSettingsFrom(prefs.getString("default", null), prefs.getString("hidden", null))
+        return buyLinkSettingsFrom(
+            prefs.getString("default", null),
+            prefs.getString("hidden", null),
+            prefs.getString("format", null),
+        )
     }
 
     fun write(context: Context, settings: BuyLinkSettings) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
             putString("default", settings.default.name)
             putString("hidden", settings.hiddenValue())
+            putString("format", settings.format.name)
         }
     }
 }
@@ -78,7 +85,11 @@ fun BuyDialog(seriesTitle: String, volumes: List<BuyVolume>, onDismiss: () -> Un
     val noBrowser = stringResource(R.string.buy_no_browser)
     val open = { retailer: Retailer, volume: BuyVolume ->
         // Sans navigateur (ou appli du revendeur), openUri lève une exception : on le dit.
-        runCatching { uriHandler.openUri(buyUrl(retailer, buyQuery(seriesTitle, volume.volume, volume.isbn))) }
+        val format = settings.format
+        runCatching {
+            val url = buyUrl(retailer, buyQuery(seriesTitle, volume.volume, volume.isbn, format), format)
+            uriHandler.openUri(checkNotNull(url))
+        }
             .onFailure { Toast.makeText(context, noBrowser, Toast.LENGTH_LONG).show() }
         Unit
     }
@@ -104,6 +115,7 @@ fun BuyDialog(seriesTitle: String, volumes: List<BuyVolume>, onDismiss: () -> Un
                 RetailerSettings(settings, change)
             } else {
                 LazyColumn(Modifier.heightIn(max = 400.dp)) {
+                    item { FormatChoice(settings.format) { change(settings.copy(format = it)) } }
                     items(volumes, key = { it.volume }) { volume ->
                         BuyRow(volume, settings, onOpen = { open(it, volume) })
                     }
@@ -130,13 +142,29 @@ fun BuyDialog(seriesTitle: String, volumes: List<BuyVolume>, onDismiss: () -> Un
     )
 }
 
+/** Papier ou e-book : change la recherche et les revendeurs proposés, mémorisé avec les réglages. */
+@Composable
+private fun FormatChoice(format: BuyFormat, onChange: (BuyFormat) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(BuyFormat.PAPER to R.string.buy_format_paper, BuyFormat.EBOOK to R.string.buy_format_ebook)
+            .forEach { (value, label) ->
+                FilterChip(
+                    selected = format == value,
+                    onClick = { onChange(value) },
+                    label = { Text(stringResource(label)) },
+                )
+            }
+    }
+}
+
 @Composable
 private fun BuyRow(volume: BuyVolume, settings: BuyLinkSettings, onOpen: (Retailer) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.volume_n, volume.volume), modifier = Modifier.weight(1f))
-        TextButton(onClick = { onOpen(settings.default) }) {
-            Text(settings.default.label)
+        val default = settings.defaultForFormat
+        TextButton(onClick = { onOpen(default) }) {
+            Text(default.label)
         }
         Box {
             IconButton(onClick = { menu = true }) {
@@ -151,7 +179,7 @@ private fun BuyRow(volume: BuyVolume, settings: BuyLinkSettings, onOpen: (Retail
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                 )
-                settings.shown.forEach { retailer ->
+                settings.shownForFormat.forEach { retailer ->
                     DropdownMenuItem(
                         text = { Text(retailer.label) },
                         onClick = {

@@ -68,7 +68,8 @@ object GoogleBooksSource : ReleaseSource {
     fun parse(json: String, seriesTitle: String): List<Release> {
         val items = JSONObject(json).optJSONArray("items") ?: return emptyList()
         return (0 until items.length()).mapNotNull { i ->
-            val info = items.getJSONObject(i).optJSONObject("volumeInfo") ?: return@mapNotNull null
+            val item = items.getJSONObject(i)
+            val info = item.optJSONObject("volumeInfo") ?: return@mapNotNull null
             // `langRestrict` n'est pas strict : une édition japonaise aurait d'autres numéros.
             if (info.optString("language") !in setOf("", "fr")) return@mapNotNull null
             val title = listOf(info.optString("title"), info.optString("subtitle"))
@@ -85,11 +86,15 @@ object GoogleBooksSource : ReleaseSource {
                 source = name,
                 link = info.optString("infoLink").takeIf { isSafeLink(it) },
                 cover = normalizeCoverUrl(info.optJSONObject("imageLinks")?.optString("thumbnail")),
-                isbn = parseIsbnIdentifier(info.optJSONArray("industryIdentifiers")),
+                // L'ISBN d'un e-book mènerait les liens d'achat (rayon papier) sur la version numérique.
+                isbn = if (isEbook(item)) null else parseIsbnIdentifier(info.optJSONArray("industryIdentifiers")),
             ).sanitized()
         }
     }
 }
+
+/** Édition numérique (`saleInfo.isEbook`) : son ISBN n'est pas celui du livre papier. */
+fun isEbook(item: JSONObject): Boolean = item.optJSONObject("saleInfo")?.optBoolean("isEbook") == true
 
 /**
  * ISBN d'un livre Google Books (`volumeInfo.industryIdentifiers`) : ISBN_13 d'abord, ISBN_10 sinon.
