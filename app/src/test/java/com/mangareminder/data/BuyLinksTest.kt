@@ -5,6 +5,7 @@ import com.mangareminder.releases.SeriesReleases
 import java.net.URI
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,12 +41,40 @@ class BuyLinksTest {
     @Test
     fun `toutes les adresses en HTTPS, valides, hôte du revendeur`() {
         val query = buyQuery("L'Attaque des Titans : édition \"colossale\" <b>", 34, null)
-        Retailer.entries.forEach { retailer ->
-            val uri = URI(buyUrl(retailer, query))
-            assertEquals("https", uri.scheme)
-            assertTrue(retailer.name, uri.host.endsWith(".fr") || uri.host.endsWith(".com"))
-            assertFalse(retailer.name, "{q}" in uri.toString())
+        BuyFormat.entries.forEach { format ->
+            Retailer.entries.filter { it.sells(format) }.forEach { retailer ->
+                val uri = URI(buyUrl(retailer, query, format)!!)
+                assertEquals("https", uri.scheme)
+                assertTrue(retailer.name, uri.host.endsWith(".fr") || uri.host.endsWith(".com"))
+                assertFalse(retailer.name, "{q}" in uri.toString())
+            }
         }
+    }
+
+    @Test
+    fun `e-book cherché par titre au rayon numérique, jamais par ISBN papier`() {
+        assertEquals("One Piece tome 3", buyQuery("One Piece", 3, "9782723489775", BuyFormat.EBOOK))
+        assertEquals(
+            "https://www.amazon.fr/s?k=One+Piece+tome+3&i=digital-text",
+            buyUrl(Retailer.AMAZON, "One Piece tome 3", BuyFormat.EBOOK),
+        )
+        assertNull(buyUrl(Retailer.MOMOX, "One Piece tome 3", BuyFormat.EBOOK))
+        assertNull(buyUrl(Retailer.KOBO, "One Piece tome 3"))
+        assertTrue(Retailer.entries.any { it.sells(BuyFormat.EBOOK) } && Retailer.AMAZON.sells(BuyFormat.PAPER))
+    }
+
+    @Test
+    fun `revendeurs et bouton suivent le format choisi`() {
+        val paper = BuyLinkSettings(Retailer.MOMOX)
+        assertEquals(Retailer.MOMOX, paper.defaultForFormat)
+        assertFalse(Retailer.KOBO in paper.shownForFormat)
+        val ebook = paper.copy(format = BuyFormat.EBOOK)
+        // Momox ne vend pas d'e-book : le bouton passe au premier revendeur d'e-books du menu.
+        assertEquals(Retailer.AMAZON, ebook.defaultForFormat)
+        assertEquals(listOf(Retailer.AMAZON, Retailer.KOBO, Retailer.GOOGLE_PLAY), ebook.shownForFormat)
+        // Tous les revendeurs d'e-books masqués : ils restent proposés plutôt qu'un menu vide.
+        val allHidden = ebook.toggle(Retailer.AMAZON).toggle(Retailer.KOBO).toggle(Retailer.GOOGLE_PLAY)
+        assertEquals(listOf(Retailer.AMAZON, Retailer.KOBO, Retailer.GOOGLE_PLAY), allHidden.shownForFormat)
     }
 
     @Test
@@ -85,6 +114,8 @@ class BuyLinksTest {
         assertEquals(Retailer.MOMOX, read.default)
         assertEquals(setOf(Retailer.FNAC, Retailer.CULTURA), read.hidden)
         assertEquals(read, buyLinkSettingsFrom(read.default.name, read.hiddenValue()))
+        assertEquals(BuyFormat.PAPER, buyLinkSettingsFrom(null, null, "PDF").format)
+        assertEquals(BuyFormat.EBOOK, buyLinkSettingsFrom(null, null, " EBOOK").format)
     }
 
     @Test

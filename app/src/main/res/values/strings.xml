@@ -215,7 +215,9 @@
     <string name="buy_title">Acheter : %1$s</string>
     <string name="buy_search_at">Chercher chez…</string>
     <string name="buy_search_at_volume">Tome %1$d : chercher chez…</string>
-    <string name="buy_hint">Ouvre une recherche dans le navigateur, par ISBN quand il est connu. Liens neutres, sans affiliation.</string>
+    <string name="buy_hint">Ouvre une recherche dans le navigateur : par ISBN quand il est connu pour le papier, par titre pour l\'e-book. Liens neutres, sans affiliation.</string>
+    <string name="buy_format_paper">Papier</string>
+    <string name="buy_format_ebook">E-book</string>
     <string name="buy_no_browser">Aucune application ne peut ouvrir ce lien.</string>
     <string name="buy_retailers">Revendeurs</string>
     <string name="buy_default_retailer">Revendeur par défaut</string>

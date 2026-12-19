@@ -87,7 +87,9 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   recherche chez le revendeur par défaut, un menu « Chercher chez… » chez les autres (Amazon.fr, Fnac,
   Cdiscount, Cultura, Leslibraires.fr, Place des Libraires, Momox). Recherche par ISBN quand la surveillance
   l'a trouvé, sinon par « titre tome n ». Liens neutres, sans affiliation : rien ne part avant le toucher.
-  Revendeur par défaut et revendeurs du menu se règlent dans la fenêtre (bouton « Revendeurs »).
+  Revendeur par défaut et revendeurs du menu se règlent dans la fenêtre (bouton « Revendeurs »). Le choix
+  « Papier / E-book », mémorisé, cherche l'e-book par titre au rayon numérique (Kindle, Kobo, Google Play
+  Livres) ; l'ISBN gardé est toujours celui du livre papier.
 - « Statistiques » (menu ⋮) : nombre de séries, de tomes possédés, de séries complètes, de tomes
   manquants, de séries surveillées, de tomes lus et prêtés, puis les séries les plus fournies et celles où il
   manque le plus de tomes (un appui ouvre la fiche).

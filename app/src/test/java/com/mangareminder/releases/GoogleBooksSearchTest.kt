@@ -51,10 +51,28 @@ class GoogleBooksSearchTest {
         assertEquals("c", merged.single().cover)
     }
 
-    private fun isbnOf(identifiers: String): String? {
-        val json = """{"items":[{"volumeInfo":{"title":"One Piece Tome 3","language":"fr",
+    private fun isbnOf(identifiers: String, saleInfo: String = "{}"): String? {
+        val json = """{"items":[{"saleInfo":$saleInfo,"volumeInfo":{"title":"One Piece Tome 3","language":"fr",
             "industryIdentifiers":$identifiers}}]}"""
         return GoogleBooksSource.parse(json, "One Piece").single().isbn
+    }
+
+    @Test
+    fun `ISBN d'un e-book ignoré, le tome reste trouvé`() {
+        val isbn = """[{"type":"ISBN_13","identifier":"9782723489775"}]"""
+        assertNull(isbnOf(isbn, """{"isEbook":true,"saleability":"FOR_SALE"}"""))
+        assertEquals("9782723489775", isbnOf(isbn, """{"isEbook":false}"""))
+        assertEquals("9782723489775", isbnOf(isbn, """{"isEbook":"oui"}"""))
+    }
+
+    @Test
+    fun `la fusion garde l'ISBN papier quand l'e-book vient en premier`() {
+        val json = """{"items":[
+            {"saleInfo":{"isEbook":true},"volumeInfo":{"title":"One Piece Tome 3","language":"fr",
+              "industryIdentifiers":[{"type":"ISBN_13","identifier":"9791032712345"}]}},
+            {"saleInfo":{"isEbook":false},"volumeInfo":{"title":"One Piece Tome 3","language":"fr",
+              "industryIdentifiers":[{"type":"ISBN_13","identifier":"9782723489775"}]}}]}"""
+        assertEquals("9782723489775", mergeReleases(GoogleBooksSource.parse(json, "One Piece")).single().isbn)
     }
 
     @Test
