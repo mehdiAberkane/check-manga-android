@@ -289,8 +289,8 @@ Les jobs :
   vérifie le certificat et la signature v2, et atteste sa provenance. Lui seul accède à la clé, via
   l'environnement `release`, réservé à `main`.
 - `publish-latest` (après `sign`) : remplace la pre-release `latest`.
-- `publish-stable` (tag `v*`) : attend un accord sur l'environnement `stable` (onglet *Actions*,
-  *Review deployments*), vérifie que le commit est sur `main`, puis publie l'APK que `main` a déjà signé
+- `publish-stable` (tag `v*`) : sans validation manuelle (l'environnement `stable`, sans secret, n'accepte
+  que les tags `v*`), vérifie que le commit est sur `main`, puis publie l'APK que `main` a déjà signé
   pour ce commit (artefact gardé 90 jours).
 
 Les tags `v*` sont protégés par des rulesets : seul un administrateur les crée, personne ne les déplace
