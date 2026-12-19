@@ -222,7 +222,7 @@ jobs:
 
   # Les tags vX.Y sont les versions stables : la plus récente est la release « Latest » que l'app
   # interroge. Le tag ne recompile ni ne signe rien : il publie l'APK déjà signé par main pour ce
-  # commit, après accord sur l'environnement « stable » (qui n'a aucun secret).
+  # commit. L'environnement « stable » (aucun secret, aucune validation manuelle) n'accepte que les tags v*.
   publish-stable:
     needs: build
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
