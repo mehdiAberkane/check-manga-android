@@ -27,17 +27,14 @@ import com.mangareminder.data.UndoAction
 import com.mangareminder.data.batchEntryFor
 import com.mangareminder.data.collectionCsv
 import com.mangareminder.data.enumOrDefault
-import com.mangareminder.data.matchScannedBook
-import com.mangareminder.data.matchScannedBookFor
+import com.mangareminder.data.matchScannedBooks
+import com.mangareminder.data.matchScannedBooksFor
 import com.mangareminder.data.normalizeIsbn
-import com.mangareminder.data.parseIsbnBook
 import com.mangareminder.data.seriesNamed
 import com.mangareminder.data.volumesToUndo
 import com.mangareminder.releases.CheckError
-import com.mangareminder.releases.GOOGLE_BOOKS_HOSTS
 import com.mangareminder.releases.GoogleBooksKeyStore
 import com.mangareminder.releases.GoogleBooksSource
-import com.mangareminder.releases.Http
 import com.mangareminder.releases.KeyTestResult
 import com.mangareminder.releases.Release
 import com.mangareminder.releases.ReleaseScheduler
@@ -45,7 +42,7 @@ import com.mangareminder.releases.ReleaseStore
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.SeriesSuggestion
 import com.mangareminder.releases.coverChoices
-import com.mangareminder.releases.googleBooksUrl
+import com.mangareminder.releases.lookupIsbnBooks
 import com.mangareminder.releases.maskApiKey
 import com.mangareminder.releases.normalizeApiKey
 import java.io.InputStream
@@ -240,23 +237,20 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
         _scan.value = ScanState.Looking(isbn)
         viewModelScope.launch {
-            val book = withContext(Dispatchers.IO) {
-                runCatching {
-                    parseIsbnBook(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
-                }
-            }
+            // Google Books et la BnF : chacun peut mieux connaître le tome (titre du tome seul, quota épuisé…).
+            val books = runCatching { lookupIsbnBooks(isbn) }
             // La recherche peut avoir été fermée entre-temps.
             if (_scan.value != ScanState.Looking(isbn)) return@launch
-            _scan.value = book.fold(
+            _scan.value = books.fold(
                 onSuccess = { found ->
-                    if (found == null) {
+                    // Depuis une fiche : seulement cette série (si elle existe encore), sinon toute la collection.
+                    val target = scanTarget?.let { id -> series.value.find { it.id == id } }
+                    val match =
+                        target?.let { matchScannedBooksFor(it, found) } ?: matchScannedBooks(series.value, found)
+                    if (match == null) {
                         ScanState.Manual(isbn, R.string.scan_not_found)
                     } else {
-                        // Depuis une fiche : seulement cette série (si elle existe encore), sinon toute la collection.
-                        val target = scanTarget?.let { id -> series.value.find { it.id == id } }
-                        val match = target?.let { matchScannedBookFor(it, found) }
-                            ?: matchScannedBook(series.value, found)
-                        ScanState.Found(isbn, match, found.cover)
+                        ScanState.Found(isbn, match, found.firstNotNullOfOrNull { it.cover })
                     }
                 },
                 onFailure = { ScanState.Manual(isbn, R.string.scan_lookup_failed) },
@@ -332,16 +326,12 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
         _batch.update { it?.copy(pending = it.pending + 1) }
         viewModelScope.launch {
-            val book = withContext(Dispatchers.IO) {
-                runCatching {
-                    parseIsbnBook(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
-                }
-            }
+            val books = runCatching { lookupIsbnBooks(isbn) }
             // Récapitulatif fermé entre-temps : rien n'est ajouté.
             if (_batch.value == null) return@launch
-            val entry = book.getOrNull()?.let { found ->
+            val entry = books.getOrNull()?.let { matchScannedBooks(series.value, it) }?.let { found ->
                 // Rapprochement et ajout au même instant : deux fois le même tome ne s'ajoute qu'une fois.
-                batchEntryFor(matchScannedBook(series.value, found), isbn).also {
+                batchEntryFor(found, isbn).also {
                     if (it is BatchEntry.Added) addVolumes(it.seriesId, setOf(it.volume))
                 }
             } ?: BatchEntry.Unrecognized(isbn)

@@ -133,7 +133,7 @@ object Http {
                 connection.connectTimeout = 15_000
                 connection.readTimeout = 15_000
                 connection.setRequestProperty("User-Agent", "MangaReminder (Android)")
-                connection.setRequestProperty("Accept", "application/json, image/*")
+                connection.setRequestProperty("Accept", "application/json, application/xml;q=0.9, image/*")
                 when (val code = connection.responseCode) {
                     HttpURLConnection.HTTP_OK -> return connection.inputStream.use { input ->
                         val out = ByteArrayOutputStream()
