@@ -24,6 +24,7 @@ class WishlistTest : AppTest() {
         seed(naruto)
         launch()
         click(str(R.string.new_series))
+        click(str(R.string.add_by_typing))
         awaitText(str(R.string.field_title))
         compose.onNodeWithText(str(R.string.field_title)).performTextInput("Frieren")
         compose.onNodeWithText(str(R.string.field_total)).performTextInput("3")

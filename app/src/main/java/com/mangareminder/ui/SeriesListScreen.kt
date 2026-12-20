@@ -5,6 +5,7 @@ package com.mangareminder.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +37,8 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -42,6 +47,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +59,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -118,6 +126,7 @@ fun SeriesListScreen(
     var showBackup by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showAddChoice by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Textes des snackbars, lus hors composition (dans les callbacks).
@@ -321,7 +330,7 @@ fun SeriesListScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAdd = true },
+                onClick = { showAddChoice = true },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.new_series)) },
             )
@@ -384,6 +393,19 @@ fun SeriesListScreen(
         }
     }
 
+    if (showAddChoice) {
+        AddSeriesChoiceDialog(
+            onScan = {
+                showAddChoice = false
+                onScan()
+            },
+            onType = {
+                showAddChoice = false
+                showAdd = true
+            },
+            onDismiss = { showAddChoice = false },
+        )
+    }
     if (showAdd) {
         SeriesDialog(
             heading = stringResource(R.string.new_series),
@@ -423,6 +445,37 @@ fun SeriesListScreen(
             onMerge = onMergeImport,
         )
     }
+}
+
+/**
+ * Deux façons d'ajouter une série : scanner le code-barres d'un tome (la série est reconnue, ou créée
+ * à partir du livre) ou la saisir à la main.
+ */
+@Composable
+private fun AddSeriesChoiceDialog(onScan: () -> Unit, onType: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_series)) },
+        text = {
+            Column {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.add_by_scan)) },
+                    supportingContent = { Text(stringResource(R.string.add_by_scan_hint)) },
+                    leadingContent = { Icon(painterResource(R.drawable.ic_scan_barcode), contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable(onClick = onScan),
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.add_by_typing)) },
+                    supportingContent = { Text(stringResource(R.string.add_by_typing_hint)) },
+                    leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable(onClick = onType),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** « One Piece, tome 45 : tu l'as » ou « tu ne l'as pas » avec un bouton pour le cocher. */

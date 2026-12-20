@@ -12,9 +12,13 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Appui long sur un tome possédé : « Lu » et « Prêté à… » (nom, date). Petites icônes dans la grille,
   résumé « Lus » / « Prêtés » sur la fiche et la carte, filtre « Prêtés » dans la liste. Décocher un tome
   efface son statut. Champs facultatifs `read` et `loans` dans `series.json` (donc dans l'export).
-- Scanner un tome (menu ⋮) : le scanner de code-barres de Google (services Play, sans permission caméra
+- « Nouvelle série » : scanner un tome (la série est reconnue ou créée à partir du livre) ou saisir la série
+  à la main.
+- Scanner un tome (menu ⋮ ou « Nouvelle série ») : le scanner de code-barres de Google (services Play, sans permission caméra
   dans l'app) lit l'ISBN, l'app le cherche sur Google Books et répond « tu l'as » / « tu ne l'as pas »
-  (avec « Je l'ai acheté »), ou propose de créer la série. Saisie de l'ISBN au clavier si le scanner est
+  (avec « Je l'ai acheté »), ou propose de créer la série. Un tome dont le titre n'est que le sien
+  (« L'insectomonstre ») est rattaché à la série citée dans sa description quand Google Books donne son
+  numéro ; sinon le nom de la série est demandé, et le tome rejoint la série de ce nom si elle existe. Saisie de l'ISBN au clavier si le scanner est
   fermé ou indisponible. Le module ML Kit du scanner inclut les statistiques d'utilisation anonymes de Google.
 - Scanner plusieurs tomes (menu ⋮) : le scanner se rouvre après chaque code-barres, les tomes absents de la
   collection sont cochés d'eux-mêmes. À la fermeture du scanner, un récapitulatif liste les tomes ajoutés,
