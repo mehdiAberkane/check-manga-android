@@ -28,8 +28,16 @@ fun normalizeIsbn(raw: String): String? {
     }
 }
 
-/** Livre trouvé par son ISBN : titre complet et miniature de la couverture (HTTPS, Google Books) s'il y en a une. */
-data class ScannedBook(val title: String, val cover: String? = null)
+/** Longueur de description gardée : de quoi y trouver le nom de la série, pas plus. */
+const val MAX_BOOK_CONTEXT = 1000
+
+/**
+ * Livre trouvé par son ISBN : titre complet, miniature de la couverture (HTTPS, Google Books) s'il y en a
+ * une, numéro du tome donné à part par Google Books (`seriesInfo.bookDisplayNumber`) et début de la
+ * description. Certains tomes n'ont pour titre que le leur (« L'insectomonstre », tome 11 de One-Punch
+ * Man) : la série se cherche alors dans la description.
+ */
+data class ScannedBook(val title: String, val cover: String? = null, val volume: Int? = null, val context: String = "")
 
 /** Livre d'une réponse Google Books `isbn:…` ; null si aucun livre. Couverture non sûre ignorée. */
 fun parseIsbnBook(json: String): ScannedBook? = try {
@@ -41,12 +49,31 @@ fun parseIsbnBook(json: String): ScannedBook? = try {
             .take(SeriesRepository.MAX_TITLE_LENGTH)
             .ifBlank { null }
             ?.let { title ->
-                ScannedBook(title, normalizeCoverUrl(it.optJSONObject("imageLinks")?.optString("thumbnail")))
+                ScannedBook(
+                    title = title,
+                    cover = normalizeCoverUrl(it.optJSONObject("imageLinks")?.optString("thumbnail")),
+                    volume = it.optJSONObject("seriesInfo")?.optString("bookDisplayNumber")?.let(::displayVolume),
+                    context = it.optString("description").take(MAX_BOOK_CONTEXT),
+                )
             }
     }
 } catch (e: JSONException) {
     null
 }
+
+/** Numéro de tome donné à part (« 11 ») ; null s'il n'est pas un entier de 1 à [MAX_VOLUME]. */
+private fun displayVolume(raw: String): Int? =
+    raw.trim().takeIf { it.length <= 3 && it.all(Char::isDigit) }?.toIntOrNull()?.takeIf { it in 1..MAX_VOLUME }
+
+/** Vrai si le nom de la série apparaît, en mots entiers, dans le titre ou la description du livre. */
+private fun mentions(book: ScannedBook, series: Series): Boolean {
+    val name = searchKey(series.title).split(SPACES).filter { it.isNotEmpty() }
+    if (name.isEmpty()) return false
+    val text = computeSearchKey("${book.title} ${book.context}").split(SPACES).filter { it.isNotEmpty() }
+    return text.windowed(name.size).any { it == name }
+}
+
+private val SPACES = Regex("\\s+")
 
 /** Titre complet du livre dans une réponse Google Books `isbn:…` ; null si aucun livre. */
 fun parseIsbnLookup(json: String): String? = parseIsbnBook(json)?.title
@@ -58,8 +85,17 @@ sealed interface ScanMatch {
         val owned: Boolean get() = volume in series.ownedVolumes
     }
 
-    /** Série inconnue : titre proposé pour la créer, et numéro du tome s'il a été reconnu. */
-    data class NewSeries(val bookTitle: String, val suggestedTitle: String, val volume: Int?) : ScanMatch
+    /**
+     * Série inconnue : titre proposé pour la créer, et numéro du tome s'il a été reconnu.
+     * [titleIsVolumeTitle] : le titre du livre n'a pas de numéro alors que Google Books en donne un,
+     * c'est sans doute le titre du tome et pas celui de la série ; aucun nom de série n'est proposé.
+     */
+    data class NewSeries(
+        val bookTitle: String,
+        val suggestedTitle: String,
+        val volume: Int?,
+        val titleIsVolumeTitle: Boolean = false,
+    ) : ScanMatch
 
     /**
      * Scan lancé depuis la fiche de [series] : le titre du livre ne correspond pas à cette série.
@@ -69,19 +105,48 @@ sealed interface ScanMatch {
 }
 
 /** Rattache le titre du livre (« One Piece - Tome 45 ») à une série de la collection. */
-fun matchScannedBook(series: List<Series>, bookTitle: String): ScanMatch {
+fun matchScannedBook(series: List<Series>, bookTitle: String): ScanMatch =
+    matchScannedBook(series, ScannedBook(bookTitle))
+
+/**
+ * Rattache le livre à une série de la collection : par son titre (« One Piece - Tome 45 »), sinon, quand
+ * Google Books donne le numéro à part, par le nom de la série cité dans le titre ou la description.
+ */
+fun matchScannedBook(series: List<Series>, book: ScannedBook): ScanMatch {
     // Le titre de série le plus long d'abord : « Naruto Shippuden » avant « Naruto ».
-    series.sortedByDescending { searchKey(it.title).length }.forEach { s ->
-        extractVolume(bookTitle, s.title)?.let { return ScanMatch.InCollection(s, it) }
+    val longestFirst = series.sortedByDescending { searchKey(it.title).length }
+    longestFirst.forEach { s ->
+        extractVolume(book.title, s.title)?.let { return ScanMatch.InCollection(s, it) }
     }
-    val suggested = suggestSeriesTitle(bookTitle)
-    return ScanMatch.NewSeries(bookTitle, suggested, extractVolume(bookTitle, suggested))
+    book.volume?.let { volume ->
+        longestFirst.firstOrNull { mentions(book, it) }?.let { return ScanMatch.InCollection(it, volume) }
+    }
+    val suggested = suggestSeriesTitle(book.title)
+    val volumeInTitle = extractVolume(book.title, suggested)
+    val volumeTitle = volumeInTitle == null && book.volume != null
+    return ScanMatch.NewSeries(
+        bookTitle = book.title,
+        suggestedTitle = if (volumeTitle) "" else suggested,
+        volume = volumeInTitle ?: book.volume,
+        titleIsVolumeTitle = volumeTitle,
+    )
 }
 
 /** Scan depuis la fiche de [series] : le livre n'est rapproché que de cette série, jamais d'une autre. */
 fun matchScannedBookFor(series: Series, bookTitle: String): ScanMatch =
-    extractVolume(bookTitle, series.title)?.let { ScanMatch.InCollection(series, it) }
-        ?: ScanMatch.OtherBook(series, bookTitle, extractVolume(bookTitle, suggestSeriesTitle(bookTitle)))
+    matchScannedBookFor(series, ScannedBook(bookTitle))
+
+/** Comme [matchScannedBook], limité à [series] : un livre qui la cite avec un numéro à part en est un tome. */
+fun matchScannedBookFor(series: Series, book: ScannedBook): ScanMatch {
+    extractVolume(book.title, series.title)?.let { return ScanMatch.InCollection(series, it) }
+    book.volume?.takeIf { mentions(book, series) }?.let { return ScanMatch.InCollection(series, it) }
+    val volume = extractVolume(book.title, suggestSeriesTitle(book.title)) ?: book.volume
+    return ScanMatch.OtherBook(series, book.title, volume)
+}
+
+/** Série de la collection qui porte déjà ce nom (casse, accents et ponctuation ignorés). */
+fun seriesNamed(series: List<Series>, title: String): Series? =
+    searchKey(title).takeIf { it.isNotBlank() }?.let { key -> series.firstOrNull { searchKey(it.title) == key } }
 
 /**
  * Couverture du livre scanné à proposer pour [series] ; null s'il n'y en a pas ou si c'est déjà la sienne.

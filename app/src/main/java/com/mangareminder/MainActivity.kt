@@ -377,6 +377,7 @@ private fun MangaReminderApp(
             onApplyCover = viewModel::applyScannedCover,
             onAddOtherBook = viewModel::addScannedOtherBook,
             onCreateSeries = { selectedId = viewModel.createScannedSeries(it) },
+            collection = series,
             onDismiss = viewModel::dismissScan,
         )
     }

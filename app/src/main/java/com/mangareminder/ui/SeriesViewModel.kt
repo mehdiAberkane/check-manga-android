@@ -31,7 +31,7 @@ import com.mangareminder.data.matchScannedBook
 import com.mangareminder.data.matchScannedBookFor
 import com.mangareminder.data.normalizeIsbn
 import com.mangareminder.data.parseIsbnBook
-import com.mangareminder.data.parseIsbnLookup
+import com.mangareminder.data.seriesNamed
 import com.mangareminder.data.volumesToUndo
 import com.mangareminder.releases.CheckError
 import com.mangareminder.releases.GOOGLE_BOOKS_HOSTS
@@ -254,8 +254,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         // Depuis une fiche : seulement cette série (si elle existe encore), sinon toute la collection.
                         val target = scanTarget?.let { id -> series.value.find { it.id == id } }
-                        val match = target?.let { matchScannedBookFor(it, found.title) }
-                            ?: matchScannedBook(series.value, found.title)
+                        val match = target?.let { matchScannedBookFor(it, found) }
+                            ?: matchScannedBook(series.value, found)
                         ScanState.Found(isbn, match, found.cover)
                     }
                 },
@@ -292,9 +292,12 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Crée la série proposée, avec le tome scanné s'il a été reconnu ; renvoie son id, null si refusée. */
+    /**
+     * Crée la série au nom choisi (ou complète celle de la collection qui porte déjà ce nom), avec le tome
+     * scanné s'il a été reconnu ; renvoie son id, null si refusée.
+     */
     fun createScannedSeries(match: ScanMatch.NewSeries): Long? {
-        val id = addSeries(match.suggestedTitle, null)
+        val id = seriesNamed(series.value, match.suggestedTitle)?.id ?: addSeries(match.suggestedTitle, null)
         if (id != null) match.volume?.let { addVolumes(id, setOf(it)) }
         _scan.value = null
         return id
@@ -329,14 +332,14 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
         }
         _batch.update { it?.copy(pending = it.pending + 1) }
         viewModelScope.launch {
-            val title = withContext(Dispatchers.IO) {
+            val book = withContext(Dispatchers.IO) {
                 runCatching {
-                    parseIsbnLookup(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
+                    parseIsbnBook(Http.get(googleBooksUrl("isbn:$isbn"), GOOGLE_BOOKS_HOSTS))
                 }
             }
             // Récapitulatif fermé entre-temps : rien n'est ajouté.
             if (_batch.value == null) return@launch
-            val entry = title.getOrNull()?.let { found ->
+            val entry = book.getOrNull()?.let { found ->
                 // Rapprochement et ajout au même instant : deux fois le même tome ne s'ajoute qu'une fois.
                 batchEntryFor(matchScannedBook(series.value, found), isbn).also {
                     if (it is BatchEntry.Added) addVolumes(it.seriesId, setOf(it.volume))
