@@ -36,6 +36,10 @@
     <string name="menu_before_import">Reprendre la collection d\'avant import</string>
     <string name="menu_check_update">Rechercher une mise à jour</string>
     <string name="new_series">Nouvelle série</string>
+    <string name="add_by_scan">Scanner un tome</string>
+    <string name="add_by_scan_hint">Code-barres au dos du livre : la série est reconnue ou créée.</string>
+    <string name="add_by_typing">Saisir à la main</string>
+    <string name="add_by_typing_hint">Titre et nombre de tomes, avec la recherche Google Books.</string>
     <string name="search_placeholder">Rechercher une série ou un emplacement</string>
     <string name="empty_collection">Aucune série pour l\'instant.\nAjoute ta première série avec le bouton en bas.</string>
     <string name="no_match">Aucune série ne correspond à « %1$s ».</string>
