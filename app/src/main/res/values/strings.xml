@@ -40,6 +40,13 @@
     <string name="add_by_scan_hint">Code-barres au dos du livre : la série est reconnue ou créée.</string>
     <string name="add_by_typing">Saisir à la main</string>
     <string name="add_by_typing_hint">Titre et nombre de tomes, avec la recherche Google Books.</string>
+    <string name="action_search">Rechercher</string>
+    <string name="tab_home">Accueil</string>
+    <string name="tab_upcoming">Sorties</string>
+    <string name="tab_options">Options</string>
+    <string name="options_volumes">Tomes</string>
+    <string name="options_backup">Sauvegarde</string>
+    <string name="options_settings">Réglages</string>
     <string name="search_placeholder">Rechercher une série ou un emplacement</string>
     <string name="empty_collection">Aucune série pour l\'instant.\nAjoute ta première série avec le bouton en bas.</string>
     <string name="no_match">Aucune série ne correspond à « %1$s ».</string>

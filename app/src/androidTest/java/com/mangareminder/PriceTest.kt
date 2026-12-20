@@ -19,8 +19,7 @@ class PriceTest : AppTest() {
 
     private fun openMenu(item: String) {
         awaitText(str(R.string.app_name))
-        compose.onNodeWithContentDescription(str(R.string.more_options)).performClick()
-        click(item)
+        openOption(item)
     }
 
     @Test

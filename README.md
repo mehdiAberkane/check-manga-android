@@ -4,7 +4,9 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 
 ## Fonctionnalités
 
-- Liste des séries avec recherche, nombre de tomes possédés et tomes manquants.
+- Barre de navigation en bas : Accueil (la collection), Sorties (prochaines sorties des séries surveillées) et
+  Options (scans, liste à acheter, statistiques, sauvegardes, clé d'API, apparence, mise à jour).
+- Liste des séries avec recherche (loupe en haut), nombre de tomes possédés et tomes manquants.
 - Filtres de la liste (toutes, incomplètes, complètes, surveillées, nouveautés, prêtées) et tri (titre, ajout
   récent, tomes manquants), mémorisés entre deux ouvertures.
 - Fiche d'une série : grille des tomes, un appui coche ou décoche un tome.
@@ -14,13 +16,13 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   efface son statut. Champs facultatifs `read` et `loans` dans `series.json` (donc dans l'export).
 - « Nouvelle série » : scanner un tome (la série est reconnue ou créée à partir du livre) ou saisir la série
   à la main.
-- Scanner un tome (menu ⋮ ou « Nouvelle série ») : le scanner de code-barres de Google (services Play, sans permission caméra
+- Scanner un tome (Options ou « Nouvelle série ») : le scanner de code-barres de Google (services Play, sans permission caméra
   dans l'app) lit l'ISBN, l'app le cherche sur Google Books et répond « tu l'as » / « tu ne l'as pas »
   (avec « Je l'ai acheté »), ou propose de créer la série. Un tome dont le titre n'est que le sien
   (« L'insectomonstre ») est rattaché à la série citée dans sa description quand Google Books donne son
   numéro ; sinon le nom de la série est demandé, et le tome rejoint la série de ce nom si elle existe. Saisie de l'ISBN au clavier si le scanner est
   fermé ou indisponible. Le module ML Kit du scanner inclut les statistiques d'utilisation anonymes de Google.
-- Scanner plusieurs tomes (menu ⋮) : le scanner se rouvre après chaque code-barres, les tomes absents de la
+- Scanner plusieurs tomes (Options) : le scanner se rouvre après chaque code-barres, les tomes absents de la
   collection sont cochés d'eux-mêmes. À la fermeture du scanner, un récapitulatif liste les tomes ajoutés,
   déjà possédés et non reconnus (livres d'une série absente de la collection : aucune série n'est créée), avec
   « Tout annuler » pour retirer les tomes ajoutés.
@@ -45,16 +47,16 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   côté. Règles : `res/xml/data_extraction_rules.xml` (Android 12+) et `res/xml/backup_rules.xml` (8 à 11).
 - Import d'une sauvegarde au choix : « Fusionner » (rapproche les séries par titre, ajoute les tomes et les
   séries qui manquent, ne retire rien ; résumé avant de confirmer) ou « Remplacer » toute la collection.
-- Export / import de la collection dans un fichier JSON (menu ⋮). Après un import ou la suppression d'une série,
+- Export / import de la collection dans un fichier JSON (Options). Après un import ou la suppression d'une série,
   un message « Annuler » permet de revenir en arrière pendant une dizaine de secondes.
-- Sauvegarde automatique (menu ⋮) : on choisit une fois un dossier (téléphone, Google Drive…) et
+- Sauvegarde automatique (Options) : on choisit une fois un dossier (téléphone, Google Drive…) et
   l'app y écrit la collection une trentaine de secondes après chaque modification. Un fichier par jour
   (`manga-reminder-AAAA-MM-JJ.json`, même format que l'export), les 7 derniers sont gardés ; aucun autre
   fichier du dossier n'est touché. Une collection vide ou illisible n'est jamais sauvegardée, pour ne pas
   écraser de bonnes versions. Restauration : « Importer une sauvegarde ».
 - Surveillance des sorties : la cloche 🔔 d'une série lance la recherche des nouveaux tomes
   (Google Books), deux fois par jour en arrière-plan, avec une notification quand un tome plus récent
-  que le dernier possédé (ou que le total indiqué) apparaît. « Vérifier les sorties » (menu ⋮) force
+  que le dernier possédé (ou que le total indiqué) apparaît. « Vérifier les sorties » (Options) force
   une recherche. Le jour de la sortie d'un tome daté qu'on n'a pas encore (ou dans les 7 jours si le
   téléphone était hors ligne), une seconde notification rappelle qu'il est disponible, une seule fois.
   Les notifications et les lignes de sortie de la fiche ont un bouton « Je l'ai », qui coche le tome.
@@ -72,7 +74,7 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   Sans clé, l'API Google Books est appelée anonymement : son quota est partagé entre toutes les applis
   qui l'appellent ainsi, une recherche peut échouer (429) et sera retentée plus tard.
 
-  Clé d'API personnelle (menu ⋮ > « Clé d'API Google Books ») : chacun crée sa propre clé gratuite
+  Clé d'API personnelle (Options > « Clé d'API Google Books ») : chacun crée sa propre clé gratuite
   (console Google Cloud > activer « Books API » > Identifiants > Créer une clé API, à restreindre à
   la Books API) et la colle dans l'app, qui l'ajoute à toutes les requêtes Google Books (sorties,
   couvertures, ISBN). Aucune clé n'est livrée avec l'app : le dépôt et l'APK sont publics. La clé est
@@ -85,7 +87,7 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   plus petit tome trouvé. Miniatures en HTTPS depuis les serveurs d'images de Google Books uniquement,
   500 Ko au plus, gardées dans le cache de l'app (hors sauvegarde). La couverture choisie est enregistrée
   dans `series.json` (champ `cover`, facultatif) et donc dans l'export.
-- Liste « À acheter » (menu ⋮) : tomes manquants et nouveaux tomes trouvés par la surveillance (parus ou à
+- Liste « À acheter » (Options) : tomes manquants et nouveaux tomes trouvés par la surveillance (parus ou à
   paraître), toutes séries confondues, avec un bouton Partager (texte simple, ex. « One Piece : 45, 47-48 »).
 - « Acheter… » (liste « À acheter » et fiche d'une série) : pour chaque tome à acheter, un bouton ouvre une
   recherche chez le revendeur par défaut, un menu « Chercher chez… » chez les autres (Amazon.fr, Fnac,
@@ -94,10 +96,10 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   Revendeur par défaut et revendeurs du menu se règlent dans la fenêtre (bouton « Revendeurs »). Le choix
   « Papier / E-book », mémorisé, cherche l'e-book par titre au rayon numérique (Kindle, Kobo, Google Play
   Livres) ; l'ISBN gardé est toujours celui du livre papier.
-- « Statistiques » (menu ⋮) : nombre de séries, de tomes possédés, de séries complètes, de tomes
+- « Statistiques » (Options) : nombre de séries, de tomes possédés, de séries complètes, de tomes
   manquants, de séries surveillées, de tomes lus et prêtés, puis les séries les plus fournies et celles où il
   manque le plus de tomes (un appui ouvre la fiche).
-- « Prochaines sorties » (menu ⋮) : tomes à paraître de toutes les séries surveillées, le plus proche
+- « Prochaines sorties » (onglet « Sorties ») : tomes à paraître de toutes les séries surveillées, le plus proche
   d'abord, puis ceux déjà parus mais pas encore achetés. Lit les résultats de la surveillance, sans requête ;
   un appui ouvre la fiche de la série.
 - Widget d'écran d'accueil « Tomes à acheter » : nombre de tomes à acheter (manquants, plus les tomes
@@ -106,11 +108,11 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Widget « Prochaine sortie » : la prochaine sortie attendue parmi les séries surveillées (couverture si elle
   est déjà dans le cache de l'app, titre, tome, jours restants), lue dans le cache des sorties sans requête
   réseau. Sans sortie annoncée, il l'indique ; un appui ouvre « Prochaines sorties ».
-- Apparence (menu ⋮) : thème comme le téléphone / clair / sombre, noir pur (OLED), couleurs du téléphone
+- Apparence (Options) : thème comme le téléphone / clair / sombre, noir pur (OLED), couleurs du téléphone
   (Material You, Android 12+) ou couleur principale au choix, taille des cases des tomes, fond d'écran tiré
   de la galerie (sélecteur de photos, sans permission), copié et réduit dans l'app, atténué par un filtre
   réglable, derrière toutes les pages. Réglages gardés sur le téléphone, hors collection et hors sauvegarde.
-- Recherche de mise à jour (menu ⋮ > « Rechercher une mise à jour ») : l'app lit la dernière release
+- Recherche de mise à jour (Options > « Rechercher une mise à jour ») : l'app lit la dernière release
   stable de GitHub et vérifie son `version.json` (tag, `versionCode` plus récent, APK présent, taille,
   SHA-256 identique à l'empreinte calculée par GitHub). Seuls les hôtes GitHub sont contactés, en HTTPS.
   « Télécharger » ouvre le lien de l'APK dans le navigateur ; une fois le fichier ouvert, l'installeur
