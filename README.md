@@ -5,7 +5,7 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 ## Fonctionnalités
 
 - Barre de navigation en bas : Accueil (la collection), Sorties (prochaines sorties des séries surveillées) et
-  Options (scans, liste à acheter, statistiques, sauvegardes, clé d'API, apparence, mise à jour).
+  Options (scans, liste à acheter, statistiques, sauvegardes, clé d'API, apparence, mise à jour, avec la version installée).
 - Liste des séries avec recherche (loupe en haut), nombre de tomes possédés et tomes manquants.
 - Filtres de la liste (toutes, incomplètes, complètes, surveillées, nouveautés, prêtées) et tri (titre, ajout
   récent, tomes manquants), mémorisés entre deux ouvertures.

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.mangareminder.BuildConfig
 import com.mangareminder.R
 import com.mangareminder.backup.BackupStatus
 import java.time.LocalDate
@@ -132,7 +133,14 @@ fun OptionsScreen(
             item { Section(R.string.options_settings) }
             item { Option(R.string.api_key_title, onClick = onOpenApiKey) }
             item { Option(R.string.appearance_title, onClick = onOpenAppearance) }
-            item { Option(R.string.menu_check_update, onClick = onCheckUpdate) }
+            item {
+                // La version installée reste visible sans lancer de recherche de mise à jour.
+                Option(
+                    R.string.menu_check_update,
+                    supporting = stringResource(R.string.options_version, BuildConfig.VERSION_NAME),
+                    onClick = onCheckUpdate,
+                )
+            }
         }
     }
 

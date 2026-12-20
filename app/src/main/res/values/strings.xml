@@ -36,6 +36,7 @@
     <string name="menu_import">Importer une sauvegarde</string>
     <string name="menu_before_import">Reprendre la collection d\'avant import</string>
     <string name="menu_check_update">Rechercher une mise à jour</string>
+    <string name="options_version">Version installée : %1$s</string>
     <string name="new_series">Nouvelle série</string>
     <string name="add_by_scan">Scanner un tome</string>
     <string name="add_by_scan_hint">Code-barres au dos du livre : la série est reconnue ou créée.</string>
