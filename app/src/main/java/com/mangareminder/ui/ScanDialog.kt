@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -130,6 +132,27 @@ fun ScanDialog(
                                 stringResource(R.string.scan_not_in_collection)
                             },
                         )
+                        // Plusieurs référentiels, plusieurs noms : un appui choisit le bon.
+                        if (match.choices.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.scan_choose_series),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                match.choices.forEach { choice ->
+                                    FilterChip(
+                                        selected = seriesName.trim() == choice.title,
+                                        onClick = {
+                                            seriesName = choice.title
+                                            choice.volume?.let { volumeInput = it.toString() }
+                                        },
+                                        label = {
+                                            Text(stringResource(R.string.scan_choice, choice.title, choice.source))
+                                        },
+                                    )
+                                }
+                            }
+                        }
                         OutlinedTextField(
                             value = seriesName,
                             onValueChange = { seriesName = it.take(SeriesRepository.MAX_TITLE_LENGTH) },

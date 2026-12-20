@@ -18,10 +18,12 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   à la main.
 - Scanner un tome (Options ou « Nouvelle série ») : le scanner de code-barres de Google (services Play, sans permission caméra
   dans l'app) lit l'ISBN, l'app le cherche sur Google Books et répond « tu l'as » / « tu ne l'as pas »
-  (avec « Je l'ai acheté »), ou propose de créer la série. Un tome dont le titre n'est que le sien
-  (« L'insectomonstre ») est rattaché à la série citée dans sa description quand Google Books donne son
-  numéro ; sinon le nom de la série est demandé, et le tome rejoint la série de ce nom si elle existe. Saisie de l'ISBN au clavier si le scanner est
-  fermé ou indisponible. Le module ML Kit du scanner inclut les statistiques d'utilisation anonymes de Google.
+  (avec « Je l'ai acheté »), ou propose de créer la série. L'ISBN est cherché en même temps sur Google Books
+  et dans le catalogue de la BnF (`catalogue.bnf.fr`, sans clé ni quota), dont les titres « Série. 11 » donnent
+  la série même quand Google Books n'a que le titre du tome (« L'insectomonstre », tome 11 de One-Punch Man).
+  Le premier qui rattache le livre à une série de la collection l'emporte ; sinon les noms proposés par chacun
+  sont affichés au choix, et le nom reste modifiable (le tome rejoint la série de ce nom si elle existe).
+  Saisie de l'ISBN au clavier si le scanner est fermé ou indisponible. Le module ML Kit du scanner inclut les statistiques d'utilisation anonymes de Google.
 - Scanner plusieurs tomes (Options) : le scanner se rouvre après chaque code-barres, les tomes absents de la
   collection sont cochés d'eux-mêmes. À la fermeture du scanner, un récapitulatif liste les tomes ajoutés,
   déjà possédés et non reconnus (livres d'une série absente de la collection : aucune série n'est créée), avec

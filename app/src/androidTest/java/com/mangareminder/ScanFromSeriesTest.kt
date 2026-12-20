@@ -13,8 +13,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
+import com.mangareminder.data.SOURCE_BNF
+import com.mangareminder.data.SOURCE_GOOGLE_BOOKS
 import com.mangareminder.data.ScanMatch
 import com.mangareminder.data.Series
+import com.mangareminder.data.SeriesChoice
 import com.mangareminder.ui.ScanDialog
 import com.mangareminder.ui.ScanState
 import org.junit.Assert.assertEquals
@@ -111,6 +114,26 @@ class ScanFromSeriesTest : AppTest() {
         click(str(R.string.scan_add_to_series, "One Punch Man"))
         compose.waitUntil(TIMEOUT_MS) { created != null }
         assertEquals("one-punch man", created!!.suggestedTitle)
+        assertEquals(11, created!!.volume)
+    }
+
+    @Test
+    fun severalSources_letTheUserPickTheSeriesName() {
+        val match = ScanMatch.NewSeries(
+            bookTitle = "L'insectomonstre",
+            suggestedTitle = "L'insectomonstre",
+            volume = null,
+            choices = listOf(
+                SeriesChoice("L'insectomonstre", null, SOURCE_GOOGLE_BOOKS),
+                SeriesChoice("One-punch man", 11, SOURCE_BNF),
+            ),
+        )
+        show(match)
+        awaitText(str(R.string.scan_choose_series))
+        click(str(R.string.scan_choice, "One-punch man", SOURCE_BNF))
+        click(str(R.string.scan_create_series, "One-punch man"))
+        compose.waitUntil(TIMEOUT_MS) { created != null }
+        assertEquals("One-punch man", created!!.suggestedTitle)
         assertEquals(11, created!!.volume)
     }
 

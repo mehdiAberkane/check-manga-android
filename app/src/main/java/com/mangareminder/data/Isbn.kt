@@ -35,9 +35,70 @@ const val MAX_BOOK_CONTEXT = 1000
  * Livre trouvé par son ISBN : titre complet, miniature de la couverture (HTTPS, Google Books) s'il y en a
  * une, numéro du tome donné à part par Google Books (`seriesInfo.bookDisplayNumber`) et début de la
  * description. Certains tomes n'ont pour titre que le leur (« L'insectomonstre », tome 11 de One-Punch
- * Man) : la série se cherche alors dans la description.
+ * Man) : la série se cherche alors dans la description, ou dans un autre référentiel ([source]).
  */
-data class ScannedBook(val title: String, val cover: String? = null, val volume: Int? = null, val context: String = "")
+data class ScannedBook(
+    val title: String,
+    val cover: String? = null,
+    val volume: Int? = null,
+    val context: String = "",
+    val source: String = SOURCE_GOOGLE_BOOKS,
+)
+
+const val SOURCE_GOOGLE_BOOKS = "Google Books"
+const val SOURCE_BNF = "BnF"
+
+/**
+ * Livre d'une réponse du catalogue de la BnF (SRU, Dublin Core) ; null si aucune notice.
+ * Le titre y suit la forme « Série. 11 / auteurs », « Série. Vol. 6 / … » ou « Série. 114 (Nouvelle éd.) » :
+ * il devient « Série - Tome 11 », que le rapprochement sait lire. Lu sans analyseur XML (aucune entité
+ * externe ni DTD interprétée) : seul le premier `dc:title` compte.
+ */
+fun parseBnfBook(xml: String): ScannedBook? {
+    val raw = BNF_TITLE.find(xml)?.groupValues?.get(1) ?: return null
+    val title = unescapeXml(raw).substringBefore(" / ").replace(Regex("\\s+"), " ").trim()
+    if (title.isEmpty()) return null
+    val numbered = BNF_NUMBERED.matchEntire(title)
+    val volume = numbered?.groupValues?.get(2)?.toIntOrNull()?.takeIf { it in 1..MAX_VOLUME }
+    return if (numbered != null && volume != null) {
+        val series = numbered.groupValues[1].trim()
+        // « , L'insectomonstre » ou « (Nouvelle éd.) » après le numéro : gardé pour le rapprochement.
+        val rest = numbered.groupValues[3].trim().trimStart(',', ' ').trim()
+        ScannedBook(
+            title = "$series - Tome $volume".take(SeriesRepository.MAX_TITLE_LENGTH),
+            volume = volume,
+            context = rest.take(MAX_BOOK_CONTEXT),
+            source = SOURCE_BNF,
+        )
+    } else {
+        ScannedBook(title = title.take(SeriesRepository.MAX_TITLE_LENGTH), source = SOURCE_BNF)
+    }
+}
+
+private val BNF_TITLE = Regex("<dc:title>([^<]{1,2000})</dc:title>")
+private val BNF_NUMBERED = Regex("(?i)^(.+?)\\.\\s+(?:(?:vol|tome|t)\\.?\\s*)?(\\d{1,3})\\b(.*)$")
+
+/** Entités XML prédéfinies et numériques ; tout le reste est laissé tel quel. */
+internal fun unescapeXml(text: String): String = Regex("&(#x[0-9a-fA-F]{1,6}|#[0-9]{1,7}|amp|lt|gt|quot|apos);")
+    .replace(text) { m ->
+        when (val e = m.groupValues[1]) {
+            "amp" -> "&"
+
+            "lt" -> "<"
+
+            "gt" -> ">"
+
+            "quot" -> "\""
+
+            "apos" -> "'"
+
+            else -> {
+                val code = if (e.startsWith("#x")) e.drop(2).toIntOrNull(16) else e.drop(1).toIntOrNull()
+                code?.takeIf { Character.isValidCodePoint(it) && it >= 0x20 }?.let { String(Character.toChars(it)) }
+                    ?: ""
+            }
+        }
+    }
 
 /** Livre d'une réponse Google Books `isbn:…` ; null si aucun livre. Couverture non sûre ignorée. */
 fun parseIsbnBook(json: String): ScannedBook? = try {
@@ -95,6 +156,8 @@ sealed interface ScanMatch {
         val suggestedTitle: String,
         val volume: Int?,
         val titleIsVolumeTitle: Boolean = false,
+        /** Noms proposés par chaque référentiel, quand ils diffèrent : l'utilisateur choisit le bon. */
+        val choices: List<SeriesChoice> = emptyList(),
     ) : ScanMatch
 
     /**
@@ -142,6 +205,41 @@ fun matchScannedBookFor(series: Series, book: ScannedBook): ScanMatch {
     book.volume?.takeIf { mentions(book, series) }?.let { return ScanMatch.InCollection(series, it) }
     val volume = extractVolume(book.title, suggestSeriesTitle(book.title)) ?: book.volume
     return ScanMatch.OtherBook(series, book.title, volume)
+}
+
+/** Nom de série proposé par un référentiel, avec le numéro du tome qu'il y a lu. */
+data class SeriesChoice(val title: String, val volume: Int?, val source: String)
+
+/**
+ * Rapproche le livre tel que le décrivent plusieurs référentiels (Google Books, BnF…) : le premier qui le
+ * rattache à une série de la collection l'emporte. Sinon, la série est à créer, avec le nom le plus sûr
+ * (un titre qui porte un numéro de tome) et les autres noms proposés en choix.
+ */
+fun matchScannedBooks(series: List<Series>, books: List<ScannedBook>): ScanMatch? {
+    val matches = books.map { it to matchScannedBook(series, it) }
+    matches.firstOrNull { it.second is ScanMatch.InCollection }?.let { return it.second }
+    val created = matches.mapNotNull { (book, match) -> (match as? ScanMatch.NewSeries)?.let { book to it } }
+    // Le plus sûr : un nom suivi d'un numéro de tome dans le titre du livre (« One-punch man - Tome 11 »).
+    val best = created.map { it.second }.let { all ->
+        all.firstOrNull { !it.titleIsVolumeTitle && extractVolume(it.bookTitle, it.suggestedTitle) != null }
+            ?: all.firstOrNull { !it.titleIsVolumeTitle }
+            ?: all.firstOrNull()
+    } ?: return null
+    val choices = created
+        .filter { (_, m) -> m.suggestedTitle.isNotBlank() }
+        .map { (book, m) -> SeriesChoice(m.suggestedTitle, m.volume, book.source) }
+        .distinctBy { searchKey(it.title) }
+    return best.copy(
+        // Le numéro d'un autre référentiel complète celui qui n'en a pas.
+        volume = best.volume ?: created.firstNotNullOfOrNull { it.second.volume },
+        choices = choices.takeIf { it.size > 1 }.orEmpty(),
+    )
+}
+
+/** Comme [matchScannedBooks], depuis la fiche de [series] : un seul référentiel qui l'y rattache suffit. */
+fun matchScannedBooksFor(series: Series, books: List<ScannedBook>): ScanMatch? {
+    val matches = books.map { matchScannedBookFor(series, it) }
+    return matches.firstOrNull { it is ScanMatch.InCollection } ?: matches.firstOrNull()
 }
 
 /** Série de la collection qui porte déjà ce nom (casse, accents et ponctuation ignorés). */
