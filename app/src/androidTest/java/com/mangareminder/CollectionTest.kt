@@ -99,6 +99,9 @@ class CollectionTest : AppTest() {
         seed(naruto, bleach)
         launch()
         awaitText("Bleach")
+        // Recherche repliée derrière la loupe.
+        assertTrue(compose.onAllNodes(hasText(str(R.string.search_placeholder))).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription(str(R.string.action_search)).performClick()
         compose.onNodeWithText(str(R.string.search_placeholder)).performTextInput("nar")
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Bleach")).fetchSemanticsNodes().isEmpty()
@@ -194,6 +197,7 @@ class CollectionTest : AppTest() {
         // L'emplacement se cherche depuis la liste.
         compose.onNodeWithContentDescription(str(R.string.action_back)).performClick()
         awaitText("Bleach")
+        compose.onNodeWithContentDescription(str(R.string.action_search)).performClick()
         compose.onNodeWithText(str(R.string.search_placeholder)).performTextInput("salon")
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Bleach")).fetchSemanticsNodes().isEmpty()

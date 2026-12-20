@@ -64,7 +64,7 @@ class BatchSummaryTest : AppTest() {
     fun menu_offersTheBatchScan() {
         launch()
         awaitText(str(R.string.app_name))
-        compose.onNodeWithContentDescription(str(R.string.more_options)).performClick()
+        click(str(R.string.tab_options))
         awaitText(str(R.string.menu_scan_batch))
     }
 }

@@ -1,8 +1,10 @@
 package com.mangareminder
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.mangareminder.data.Series
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Écrans ouverts depuis le menu : liste à acheter et statistiques. */
@@ -11,8 +13,7 @@ class MenuScreensTest : AppTest() {
 
     private fun openMenu(item: String) {
         awaitText(str(R.string.app_name))
-        compose.onNodeWithContentDescription(str(R.string.more_options)).performClick()
-        click(item)
+        openOption(item)
     }
 
     @Test
@@ -23,8 +24,9 @@ class MenuScreensTest : AppTest() {
         awaitText(str(R.string.shopping_title))
         awaitText("Naruto")
 
+        // Retour à l'onglet Options d'où l'écran a été ouvert.
         compose.onNodeWithContentDescription(str(R.string.action_back)).performClick()
-        awaitText(str(R.string.new_series))
+        awaitText(str(R.string.options_volumes))
     }
 
     @Test
@@ -36,6 +38,23 @@ class MenuScreensTest : AppTest() {
         awaitText(str(R.string.stats_owned))
 
         compose.onNodeWithContentDescription(str(R.string.action_back)).performClick()
+        awaitText(str(R.string.options_volumes))
+    }
+
+    @Test
+    fun tabs_showUpcomingThenOptions_andBackReturnsHome() {
+        seed(naruto)
+        launch()
+        awaitText("Naruto")
+        click(str(R.string.tab_upcoming))
+        awaitText(str(R.string.upcoming_title))
+        click(str(R.string.tab_options))
+        awaitText(str(R.string.options_backup))
+        // Plus de menu ⋮ sur l'accueil.
+        pressBack()
         awaitText(str(R.string.new_series))
+        assertTrue(
+            compose.onAllNodes(hasContentDescription(str(R.string.more_options))).fetchSemanticsNodes().isEmpty(),
+        )
     }
 }

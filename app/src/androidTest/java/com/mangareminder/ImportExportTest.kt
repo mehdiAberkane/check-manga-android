@@ -39,8 +39,7 @@ class ImportExportTest : AppTest() {
 
     private fun openMenu(item: String) {
         awaitText(str(R.string.app_name))
-        compose.onNodeWithContentDescription(str(R.string.more_options)).performClick()
-        click(item)
+        openOption(item)
     }
 
     @Test
@@ -121,7 +120,9 @@ class ImportExportTest : AppTest() {
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText(str(R.string.import_title))).fetchSemanticsNodes().isEmpty()
         }
-        compose.onNodeWithText("Naruto").assertIsDisplayed()
+        // On reste sur l'onglet Options ; l'accueil n'a pas changé.
+        click(str(R.string.tab_home))
+        awaitText("Naruto")
         assertEquals(listOf("Naruto"), savedTitles())
     }
 
@@ -134,7 +135,8 @@ class ImportExportTest : AppTest() {
         openMenu(str(R.string.menu_import))
 
         awaitText(str(R.string.import_invalid))
-        compose.onNodeWithText("Naruto").assertIsDisplayed()
+        click(str(R.string.tab_home))
+        awaitText("Naruto")
     }
 
     @Test

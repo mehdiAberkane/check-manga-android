@@ -47,7 +47,8 @@ import com.mangareminder.releases.releaseCalendar
 fun UpcomingReleasesScreen(
     series: List<Series>,
     releases: Map<Long, SeriesReleases>,
-    onBack: () -> Unit,
+    /** null : écran ouvert comme onglet, sans flèche de retour. */
+    onBack: (() -> Unit)?,
     onOpen: (Long) -> Unit,
 ) {
     val calendar = remember(series, releases) { releaseCalendar(series, releases) }
@@ -57,11 +58,13 @@ fun UpcomingReleasesScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.upcoming_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
+                    if (onBack != null) {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                            )
+                        }
                     }
                 },
             )
