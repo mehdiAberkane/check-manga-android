@@ -31,9 +31,23 @@ class CollectionTest : AppTest() {
     }
 
     @Test
+    fun newSeriesButton_offersToScanOrToType() {
+        launch()
+        click(str(R.string.new_series))
+        awaitText(str(R.string.add_by_scan))
+        awaitText(str(R.string.add_by_typing))
+        // Le scanner de Google n'est pas pilotable : on vérifie le choix, puis l'annulation.
+        click(str(R.string.action_cancel))
+        compose.waitUntil(TIMEOUT_MS) {
+            compose.onAllNodes(hasText(str(R.string.add_by_scan))).fetchSemanticsNodes().isEmpty()
+        }
+    }
+
+    @Test
     fun addSeries_opensItAndKeepsItOnTheList() {
         launch()
         click(str(R.string.new_series))
+        click(str(R.string.add_by_typing))
         awaitText(str(R.string.field_title))
         compose.onNodeWithText(str(R.string.field_title)).performTextInput("One Piece")
         compose.onNodeWithText(str(R.string.field_total)).performTextInput("3")
@@ -85,6 +99,9 @@ class CollectionTest : AppTest() {
         seed(naruto, bleach)
         launch()
         awaitText("Bleach")
+        // Recherche repliée derrière la loupe.
+        assertTrue(compose.onAllNodes(hasText(str(R.string.search_placeholder))).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithContentDescription(str(R.string.action_search)).performClick()
         compose.onNodeWithText(str(R.string.search_placeholder)).performTextInput("nar")
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Bleach")).fetchSemanticsNodes().isEmpty()
@@ -180,6 +197,7 @@ class CollectionTest : AppTest() {
         // L'emplacement se cherche depuis la liste.
         compose.onNodeWithContentDescription(str(R.string.action_back)).performClick()
         awaitText("Bleach")
+        compose.onNodeWithContentDescription(str(R.string.action_search)).performClick()
         compose.onNodeWithText(str(R.string.search_placeholder)).performTextInput("salon")
         compose.waitUntil(TIMEOUT_MS) {
             compose.onAllNodes(hasText("Bleach")).fetchSemanticsNodes().isEmpty()

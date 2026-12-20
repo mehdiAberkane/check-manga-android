@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -36,11 +38,15 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import com.mangareminder.R
+import com.mangareminder.data.MAX_VOLUME
 import com.mangareminder.data.ScanBatch
 import com.mangareminder.data.ScanMatch
+import com.mangareminder.data.Series
+import com.mangareminder.data.SeriesRepository
 import com.mangareminder.data.coverCheckedByDefault
 import com.mangareminder.data.coverToOffer
 import com.mangareminder.data.normalizeIsbn
+import com.mangareminder.data.seriesNamed
 
 /**
  * Lance le scanner de code-barres de Google (services Play : l'app n'a pas besoin de la
@@ -69,6 +75,7 @@ fun ScanDialog(
     onAddOtherBook: (ScanMatch.OtherBook) -> Unit,
     onCreateSeries: (ScanMatch.NewSeries) -> Unit,
     onDismiss: () -> Unit,
+    collection: List<Series> = emptyList(),
 ) {
     // Couverture du livre proposée pour la série : jamais appliquée sans la case cochée.
     val found = state as? ScanState.Found
@@ -77,6 +84,12 @@ fun ScanDialog(
     var useCover by rememberSaveable(offeredCover) {
         mutableStateOf(inCollection != null && coverCheckedByDefault(inCollection.series))
     }
+    // Série inconnue : nom et numéro modifiables avant de créer (le titre du livre peut être celui du tome).
+    val newSeries = found?.match as? ScanMatch.NewSeries
+    var seriesName by rememberSaveable(newSeries) { mutableStateOf(newSeries?.suggestedTitle.orEmpty()) }
+    var volumeInput by rememberSaveable(newSeries) { mutableStateOf(newSeries?.volume?.toString().orEmpty()) }
+    val chosenVolume = volumeInput.toIntOrNull()?.takeIf { it in 1..MAX_VOLUME }
+    val existing = seriesNamed(collection, seriesName)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.scan_title)) },
@@ -112,7 +125,50 @@ fun ScanDialog(
                             stringResource(R.string.scan_book, match.bookTitle),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        Text(stringResource(R.string.scan_not_in_collection))
+                        Text(
+                            if (match.titleIsVolumeTitle) {
+                                stringResource(R.string.scan_volume_title, match.bookTitle)
+                            } else {
+                                stringResource(R.string.scan_not_in_collection)
+                            },
+                        )
+                        // Plusieurs référentiels, plusieurs noms : un appui choisit le bon.
+                        if (match.choices.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.scan_choose_series),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                match.choices.forEach { choice ->
+                                    FilterChip(
+                                        selected = seriesName.trim() == choice.title,
+                                        onClick = {
+                                            seriesName = choice.title
+                                            choice.volume?.let { volumeInput = it.toString() }
+                                        },
+                                        label = {
+                                            Text(stringResource(R.string.scan_choice, choice.title, choice.source))
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = seriesName,
+                            onValueChange = { seriesName = it.take(SeriesRepository.MAX_TITLE_LENGTH) },
+                            label = { Text(stringResource(R.string.scan_series_name)) },
+                            supportingText = existing?.let { { Text(stringResource(R.string.scan_series_exists)) } },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = volumeInput,
+                            onValueChange = { volumeInput = it.filter(Char::isDigit).take(3) },
+                            label = { Text(stringResource(R.string.scan_volume_number)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
 
                     is ScanMatch.OtherBook -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,8 +202,20 @@ fun ScanDialog(
                         else -> TextButton(onClick = onScanAgain) { Text(stringResource(R.string.scan_again)) }
                     }
 
-                    is ScanMatch.NewSeries -> TextButton(onClick = { onCreateSeries(match) }) {
-                        Text(stringResource(R.string.scan_create_series, match.suggestedTitle))
+                    is ScanMatch.NewSeries -> TextButton(
+                        onClick = {
+                            onCreateSeries(match.copy(suggestedTitle = seriesName.trim(), volume = chosenVolume))
+                        },
+                        enabled = seriesName.isNotBlank(),
+                    ) {
+                        val name = existing?.title ?: seriesName.trim()
+                        Text(
+                            if (existing != null) {
+                                stringResource(R.string.scan_add_to_series, name)
+                            } else {
+                                stringResource(R.string.scan_create_series, name)
+                            },
+                        )
                     }
 
                     is ScanMatch.OtherBook -> match.volume?.let { volume ->

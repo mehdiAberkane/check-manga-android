@@ -7,6 +7,69 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IsbnTest {
+    private val opm = Series(id = 7, title = "One Punch Man", ownedVolumes = (1..10).toSet())
+
+    /** Tome dont le titre n'est que le sien (cas réel : tome 11 de One-Punch Man). */
+    private val insect = ScannedBook(
+        title = "L'insectomonstre",
+        volume = 11,
+        context = "Saitama et l'Association des héros face aux monstres : le tome 11 de One-Punch Man !",
+    )
+
+    @Test
+    fun `numéro à part et description lus, valeurs douteuses ignorées`() {
+        val book = parseIsbnBook(
+            """{"items":[{"volumeInfo":{"title":"L'insectomonstre","seriesInfo":{"bookDisplayNumber":"11"},
+            "description":"${"d".repeat(5000)}"}}]}""",
+        )!!
+        assertEquals(11, book.volume)
+        assertEquals(MAX_BOOK_CONTEXT, book.context.length)
+        listOf("\"0\"", "\"1000\"", "\"11a\"", "\" \"").forEach { number ->
+            val odd =
+                parseIsbnBook("""{"items":[{"volumeInfo":{"title":"X","seriesInfo":{"bookDisplayNumber":$number}}}]}""")
+            assertNull(number, odd!!.volume)
+        }
+    }
+
+    @Test
+    fun `titre du tome seul, série retrouvée dans la description`() {
+        assertEquals(ScanMatch.InCollection(opm, 11), matchScannedBook(listOf(Series(1, "One Piece"), opm), insect))
+        assertEquals(ScanMatch.InCollection(opm, 11), matchScannedBookFor(opm, insect))
+        // Sans numéro donné à part, on ne devine pas : rien n'est ajouté sans que l'utilisateur choisisse.
+        val noNumber = insect.copy(volume = null)
+        assertEquals(
+            ScanMatch.NewSeries("L'insectomonstre", "L'insectomonstre", null),
+            matchScannedBook(listOf(opm), noNumber),
+        )
+        assertEquals(ScanMatch.OtherBook(opm, "L'insectomonstre", null), matchScannedBookFor(opm, noNumber))
+    }
+
+    @Test
+    fun `titre du tome seul, série absente, aucun nom proposé`() {
+        assertEquals(
+            ScanMatch.NewSeries("L'insectomonstre", "", 11, titleIsVolumeTitle = true),
+            matchScannedBook(listOf(Series(1, "Naruto")), insect),
+        )
+        // Un titre avec son numéro reste proposé comme avant.
+        assertEquals(
+            ScanMatch.NewSeries("Frieren - Tome 3", "Frieren", 3),
+            matchScannedBook(emptyList(), ScannedBook("Frieren - Tome 3", volume = 3)),
+        )
+    }
+
+    @Test
+    fun `nom de série cherché en mots entiers`() {
+        val ken = Series(id = 2, title = "Ken")
+        val book = ScannedBook("Le dernier combat", volume = 4, context = "Kenshin le vagabond revient.")
+        assertTrue(matchScannedBook(listOf(ken), book) is ScanMatch.NewSeries)
+    }
+
+    @Test
+    fun `série déjà nommée ainsi, casse et ponctuation ignorées`() {
+        assertEquals(opm, seriesNamed(listOf(Series(1, "Naruto"), opm), " one-punch MAN "))
+        assertNull(seriesNamed(listOf(opm), "One Punch"))
+        assertNull(seriesNamed(listOf(opm), "  "))
+    }
 
     @Test
     fun `isbn valides, avec ou sans tirets`() {

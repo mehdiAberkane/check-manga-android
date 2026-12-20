@@ -1,5 +1,6 @@
 package com.mangareminder
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -21,7 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mangareminder.ui.ApiKeyDialog
 import com.mangareminder.ui.AppBackground
@@ -29,6 +33,10 @@ import com.mangareminder.ui.AppearanceScreen
 import com.mangareminder.ui.AppearanceViewModel
 import com.mangareminder.ui.BatchSummaryDialog
 import com.mangareminder.ui.CollectionFullDialog
+import com.mangareminder.ui.ImportDialog
+import com.mangareminder.ui.MainTab
+import com.mangareminder.ui.MainTabs
+import com.mangareminder.ui.OptionsScreen
 import com.mangareminder.ui.SaveErrorDialog
 import com.mangareminder.ui.ScanDialog
 import com.mangareminder.ui.SeriesDetailScreen
@@ -43,6 +51,8 @@ import com.mangareminder.ui.UpdateViewModel
 import com.mangareminder.ui.startBarcodeScan
 import com.mangareminder.ui.theme.MangaReminderTheme
 import com.mangareminder.update.UpdateState
+import com.mangareminder.update.UpdateStatus
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -64,6 +74,20 @@ class MainActivity : ComponentActivity() {
             openUpcoming.value = intent.getBooleanExtra(EXTRA_UPCOMING, false)
             openSeriesId.value = seriesIdOf(intent)
             checkUpdate.value = intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)
+        }
+        // Confirmation de mise à jour demandée par Android : ouverte seulement quand l'app est à l'écran
+        // (Android refuse de l'ouvrir depuis l'arrière-plan, et elle attend sinon le retour dans l'app).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                UpdateStatus.confirmation.filterNotNull().collect { confirm ->
+                    UpdateStatus.confirmationShown()
+                    try {
+                        startActivity(confirm)
+                    } catch (e: ActivityNotFoundException) {
+                        UpdateStatus.set(UpdateState.Failed(UiMessage(R.string.update_err_install_failed)))
+                    }
+                }
+            }
         }
         setContent {
             val appearanceViewModel: AppearanceViewModel = viewModel()
@@ -161,7 +185,7 @@ private fun MangaReminderApp(
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showShopping by rememberSaveable { mutableStateOf(false) }
     var showAppearance by rememberSaveable { mutableStateOf(false) }
-    var showUpcoming by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var showApiKey by rememberSaveable { mutableStateOf(false) }
     val apiKeyMask by viewModel.apiKeyMask.collectAsStateWithLifecycle()
@@ -174,7 +198,6 @@ private fun MangaReminderApp(
             // Id inconnu (série supprimée, intention forgée) : on reste sur la liste.
             if (series.any { it.id == openSeriesId }) {
                 showShopping = false
-                showUpcoming = false
                 showStats = false
                 selectedId = openSeriesId
             }
@@ -193,7 +216,6 @@ private fun MangaReminderApp(
     LaunchedEffect(openShopping) {
         if (openShopping) {
             selectedId = null
-            showUpcoming = false
             showStats = false
             showShopping = true
             onShoppingOpened()
@@ -205,7 +227,8 @@ private fun MangaReminderApp(
             selectedId = null
             showShopping = false
             showStats = false
-            showUpcoming = true
+            showAppearance = false
+            tab = MainTab.UPCOMING
             onUpcomingOpened()
         }
     }
@@ -254,14 +277,6 @@ private fun MangaReminderApp(
             onBack = { showShopping = false },
             onOpen = { selectedId = it },
         )
-    } else if (selected == null && showUpcoming) {
-        BackHandler { showUpcoming = false }
-        UpcomingReleasesScreen(
-            series = series,
-            releases = releases,
-            onBack = { showUpcoming = false },
-            onOpen = { selectedId = it },
-        )
     } else if (selected == null && showStats) {
         BackHandler { showStats = false }
         StatsScreen(
@@ -270,49 +285,68 @@ private fun MangaReminderApp(
             onOpen = { selectedId = it },
         )
     } else if (selected == null) {
-        SeriesListScreen(
-            series = series,
-            onOpen = { selectedId = it },
-            onAdd = { title, total, cover, wish -> selectedId = viewModel.addSeries(title, total, cover, wish) },
-            onSearchSeries = viewModel::suggestSeries,
-            onExport = viewModel::exportTo,
-            onExportCsv = viewModel::exportCsvTo,
-            pendingImport = pendingImport,
-            onReadBackup = viewModel::readBackup,
-            onRestoreBeforeImport = if (hasBeforeImport) {
-                { scope.launch { viewModel.loadBeforeImport() } }
-            } else {
-                null
-            },
-            onConfirmImport = viewModel::confirmImport,
-            onMergeImport = viewModel::mergeImport,
-            onCancelImport = viewModel::cancelImport,
-            releases = releases,
-            onCheckReleases = viewModel::checkReleasesNow,
-            onCheckUpdate = updateViewModel::check,
-            onOpenShopping = { showShopping = true },
-            onOpenAppearance = { showAppearance = true },
-            onOpenUpcoming = { showUpcoming = true },
-            onOpenStats = { showStats = true },
-            onOpenApiKey = { showApiKey = true },
-            onScan = { startScan(null) },
-            onScanBatch = {
-                viewModel.startBatch()
-                scanNext()
-            },
-            backupStatus = backupStatus,
-            onEnableBackup = viewModel::enableBackup,
-            onDisableBackup = viewModel::disableBackup,
-            onBackupNow = viewModel::backupNow,
-            onMarkOwned = { id, volume -> viewModel.addVolumes(id, setOf(volume)) },
-            listFilter = listFilter,
-            listSort = listSort,
-            onListFilter = viewModel::setListFilter,
-            onListSort = viewModel::setListSort,
-            undo = undo,
-            onUndo = viewModel::undo,
-            onForgetUndo = viewModel::forgetUndo,
-        )
+        // Onglets Sorties et Options : le retour arrière ramène à l'accueil.
+        if (tab != MainTab.HOME) BackHandler { tab = MainTab.HOME }
+        MainTabs(tab = tab, onTab = { tab = it }) {
+            when (tab) {
+                MainTab.HOME -> SeriesListScreen(
+                    series = series,
+                    onOpen = { selectedId = it },
+                    onAdd = { title, total, cover, wish ->
+                        selectedId = viewModel.addSeries(title, total, cover, wish)
+                    },
+                    onSearchSeries = viewModel::suggestSeries,
+                    releases = releases,
+                    onScan = { startScan(null) },
+                    onMarkOwned = { id, volume -> viewModel.addVolumes(id, setOf(volume)) },
+                    listFilter = listFilter,
+                    listSort = listSort,
+                    onListFilter = viewModel::setListFilter,
+                    onListSort = viewModel::setListSort,
+                    undo = undo,
+                    onUndo = viewModel::undo,
+                    onForgetUndo = viewModel::forgetUndo,
+                )
+
+                MainTab.UPCOMING -> UpcomingReleasesScreen(
+                    series = series,
+                    releases = releases,
+                    onBack = null,
+                    onOpen = { selectedId = it },
+                )
+
+                MainTab.OPTIONS -> OptionsScreen(
+                    hasSeries = series.isNotEmpty(),
+                    hasWatched = series.any { it.watched },
+                    onScan = { startScan(null) },
+                    onScanBatch = {
+                        viewModel.startBatch()
+                        scanNext()
+                    },
+                    onOpenShopping = { showShopping = true },
+                    onOpenStats = { showStats = true },
+                    onCheckReleases = viewModel::checkReleasesNow,
+                    onExport = viewModel::exportTo,
+                    onExportCsv = viewModel::exportCsvTo,
+                    onReadBackup = viewModel::readBackup,
+                    onRestoreBeforeImport = if (hasBeforeImport) {
+                        {
+                            tab = MainTab.HOME
+                            scope.launch { viewModel.loadBeforeImport() }
+                        }
+                    } else {
+                        null
+                    },
+                    backupStatus = backupStatus,
+                    onEnableBackup = viewModel::enableBackup,
+                    onDisableBackup = viewModel::disableBackup,
+                    onBackupNow = viewModel::backupNow,
+                    onOpenApiKey = { showApiKey = true },
+                    onOpenAppearance = { showAppearance = true },
+                    onCheckUpdate = updateViewModel::check,
+                )
+            }
+        }
     } else {
         BackHandler { selectedId = null }
         SeriesDetailScreen(
@@ -345,6 +379,24 @@ private fun MangaReminderApp(
         )
     }
 
+    // Import lu depuis les Options : la fenêtre s'affiche par-dessus l'écran, puis l'accueil montre le résultat
+    // (et la snackbar « Annuler »).
+    pendingImport?.let { imported ->
+        ImportDialog(
+            imported = imported,
+            current = series,
+            onDismiss = viewModel::cancelImport,
+            onReplace = {
+                tab = MainTab.HOME
+                viewModel.confirmImport()
+            },
+            onMerge = {
+                tab = MainTab.HOME
+                viewModel.mergeImport()
+            },
+        )
+    }
+
     if (showApiKey) {
         ApiKeyDialog(
             savedMask = apiKeyMask,
@@ -358,7 +410,9 @@ private fun MangaReminderApp(
     if (updateState != UpdateState.Idle) {
         UpdateDialog(
             state = updateState,
-            onDownload = { updateViewModel.download(context, it) },
+            onInstall = updateViewModel::install,
+            onOpenPermission = { context.startActivity(updateViewModel.permissionSettings(it)) },
+            onOpenInBrowser = { updateViewModel.openInBrowser(context, it) },
             onDismiss = updateViewModel::dismiss,
             autoCheck = autoCheck,
             onAutoCheck = updateViewModel::setAutoCheck,
@@ -377,6 +431,7 @@ private fun MangaReminderApp(
             onApplyCover = viewModel::applyScannedCover,
             onAddOtherBook = viewModel::addScannedOtherBook,
             onCreateSeries = { selectedId = viewModel.createScannedSeries(it) },
+            collection = series,
             onDismiss = viewModel::dismissScan,
         )
     }

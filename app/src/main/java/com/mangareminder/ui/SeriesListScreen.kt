@@ -2,9 +2,7 @@
 
 package com.mangareminder.ui
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,19 +19,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -42,25 +41,28 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mangareminder.R
-import com.mangareminder.backup.BackupStatus
 import com.mangareminder.data.ListFilter
 import com.mangareminder.data.ListSort
 import com.mangareminder.data.Series
@@ -74,8 +76,6 @@ import com.mangareminder.releases.Release
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.SeriesSuggestion
 import com.mangareminder.releases.autoCover
-import java.time.LocalDate
-import kotlinx.coroutines.launch
 
 @Composable
 fun SeriesListScreen(
@@ -83,29 +83,8 @@ fun SeriesListScreen(
     onOpen: (Long) -> Unit,
     onAdd: (title: String, totalVolumes: Int?, cover: String?, wish: Boolean) -> Unit,
     onSearchSeries: suspend (String) -> Result<List<SeriesSuggestion>>,
-    onExport: suspend (Uri) -> Boolean,
-    onExportCsv: suspend (Uri) -> Boolean,
-    pendingImport: List<Series>?,
-    onReadBackup: suspend (Uri) -> Boolean,
-    /** null : aucune collection d'avant import à reprendre. */
-    onRestoreBeforeImport: (() -> Unit)?,
-    onConfirmImport: () -> Unit,
-    onMergeImport: () -> Unit,
-    onCancelImport: () -> Unit,
     releases: Map<Long, SeriesReleases>,
-    onCheckReleases: () -> Unit,
-    onCheckUpdate: () -> Unit,
-    onOpenShopping: () -> Unit,
-    onOpenAppearance: () -> Unit,
-    onOpenUpcoming: () -> Unit,
-    onOpenStats: () -> Unit,
-    onOpenApiKey: () -> Unit,
     onScan: () -> Unit,
-    onScanBatch: () -> Unit,
-    backupStatus: BackupStatus,
-    onEnableBackup: (Uri) -> Boolean,
-    onDisableBackup: () -> Unit,
-    onBackupNow: () -> Unit,
     onMarkOwned: (seriesId: Long, volume: Int) -> Unit,
     listFilter: ListFilter,
     listSort: ListSort,
@@ -115,11 +94,12 @@ fun SeriesListScreen(
     onUndo: () -> Unit,
     onForgetUndo: (UndoAction) -> Unit,
 ) {
-    var showBackup by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
+    // Recherche repliée derrière une loupe : utile surtout avec beaucoup de séries.
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
     var showAdd by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var showAddChoice by rememberSaveable { mutableStateOf(false) }
     // Textes des snackbars, lus hors composition (dans les callbacks).
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
@@ -145,175 +125,15 @@ fun SeriesListScreen(
     // « one piece 45 » : réponse directe en haut de la liste (usage en magasin).
     val answers = remember(series, query) { volumeAnswers(series, query) }
 
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                snackbar.showSnackbar(
-                    resources.getString(if (onExport(uri)) R.string.export_done else R.string.export_failed),
-                )
-            }
-        }
-    }
-    val csvLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                snackbar.showSnackbar(
-                    resources.getString(if (onExportCsv(uri)) R.string.export_done else R.string.export_failed),
-                )
-            }
-        }
-    }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                if (!onReadBackup(uri)) snackbar.showSnackbar(resources.getString(R.string.import_invalid))
-            }
-        }
-    }
-
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_options))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_scan)) },
-                            onClick = {
-                                menuOpen = false
-                                onScan()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_scan_batch)) },
-                            onClick = {
-                                menuOpen = false
-                                onScanBatch()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_shopping)) },
-                            enabled = series.isNotEmpty(),
-                            onClick = {
-                                menuOpen = false
-                                onOpenShopping()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.upcoming_title)) },
-                            enabled = series.any { it.watched },
-                            onClick = {
-                                menuOpen = false
-                                onOpenUpcoming()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.stats_title)) },
-                            enabled = series.isNotEmpty(),
-                            onClick = {
-                                menuOpen = false
-                                onOpenStats()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_check_releases)) },
-                            enabled = series.any { it.watched },
-                            onClick = {
-                                menuOpen = false
-                                onCheckReleases()
-                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.checking_releases)) }
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_export)) },
-                            enabled = series.isNotEmpty(),
-                            onClick = {
-                                menuOpen = false
-                                exportLauncher.launch("manga-reminder-${LocalDate.now()}.json")
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_export_csv)) },
-                            enabled = series.isNotEmpty(),
-                            onClick = {
-                                menuOpen = false
-                                csvLauncher.launch("manga-reminder-${LocalDate.now()}.csv")
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_import)) },
-                            onClick = {
-                                menuOpen = false
-                                // Certains gestionnaires de fichiers ne typent pas les .json : on accepte tout et on valide à la lecture.
-                                importLauncher.launch(arrayOf("*/*"))
-                            },
-                        )
-                        if (onRestoreBeforeImport != null) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.menu_before_import)) },
-                                onClick = {
-                                    menuOpen = false
-                                    onRestoreBeforeImport()
-                                },
-                            )
+                    if (series.isNotEmpty() && !searchOpen) {
+                        IconButton(onClick = { searchOpen = true }) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
                         }
-                        DropdownMenuItem(
-                            text = {
-                                Column {
-                                    Text(stringResource(R.string.menu_auto_backup))
-                                    Text(
-                                        if (backupStatus.folder == null) {
-                                            stringResource(R.string.backup_menu_off)
-                                        } else if (backupStatus.lastSuccess == 0L) {
-                                            stringResource(R.string.backup_never)
-                                        } else {
-                                            stringResource(
-                                                R.string.backup_menu_last,
-                                                formatDateTime(backupStatus.lastSuccess),
-                                            )
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (backupStatus.lastError != null) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    )
-                                }
-                            },
-                            onClick = {
-                                menuOpen = false
-                                showBackup = true
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.api_key_title)) },
-                            onClick = {
-                                menuOpen = false
-                                onOpenApiKey()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.appearance_title)) },
-                            onClick = {
-                                menuOpen = false
-                                onOpenAppearance()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_check_update)) },
-                            onClick = {
-                                menuOpen = false
-                                onCheckUpdate()
-                            },
-                        )
                     }
                 },
             )
@@ -321,29 +141,35 @@ fun SeriesListScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { showAdd = true },
+                onClick = { showAddChoice = true },
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.new_series)) },
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (series.isNotEmpty()) {
+            if (series.isNotEmpty() && searchOpen) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .focusRequester(searchFocus),
                     placeholder = { Text(stringResource(R.string.search_placeholder)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
-                        if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
-                            }
+                        // Efface la recherche et replie la barre.
+                        IconButton(onClick = {
+                            query = ""
+                            searchOpen = false
+                        }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_clear))
                         }
                     },
                     singleLine = true,
                 )
+                LaunchedEffect(Unit) { searchFocus.requestFocus() }
             }
             if (series.isNotEmpty()) {
                 ListOptionsRow(
@@ -384,6 +210,19 @@ fun SeriesListScreen(
         }
     }
 
+    if (showAddChoice) {
+        AddSeriesChoiceDialog(
+            onScan = {
+                showAddChoice = false
+                onScan()
+            },
+            onType = {
+                showAddChoice = false
+                showAdd = true
+            },
+            onDismiss = { showAddChoice = false },
+        )
+    }
     if (showAdd) {
         SeriesDialog(
             heading = stringResource(R.string.new_series),
@@ -397,32 +236,37 @@ fun SeriesListScreen(
             onSearch = onSearchSeries,
         )
     }
-    if (showBackup) {
-        AutoBackupDialog(
-            status = backupStatus,
-            onFolderChosen = { folder ->
-                if (!onEnableBackup(folder)) {
-                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.backup_folder_refused)) }
-                }
-            },
-            onBackupNow = {
-                onBackupNow()
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.backup_started)) }
-            },
-            onDisable = onDisableBackup,
-            onDismiss = { showBackup = false },
-        )
-    }
+}
 
-    pendingImport?.let { imported ->
-        ImportDialog(
-            imported = imported,
-            current = series,
-            onDismiss = onCancelImport,
-            onReplace = onConfirmImport,
-            onMerge = onMergeImport,
-        )
-    }
+/**
+ * Deux façons d'ajouter une série : scanner le code-barres d'un tome (la série est reconnue, ou créée
+ * à partir du livre) ou la saisir à la main.
+ */
+@Composable
+private fun AddSeriesChoiceDialog(onScan: () -> Unit, onType: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_series)) },
+        text = {
+            Column {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.add_by_scan)) },
+                    supportingContent = { Text(stringResource(R.string.add_by_scan_hint)) },
+                    leadingContent = { Icon(painterResource(R.drawable.ic_scan_barcode), contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable(onClick = onScan),
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.add_by_typing)) },
+                    supportingContent = { Text(stringResource(R.string.add_by_typing_hint)) },
+                    leadingContent = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable(onClick = onType),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** « One Piece, tome 45 : tu l'as » ou « tu ne l'as pas » avec un bouton pour le cocher. */

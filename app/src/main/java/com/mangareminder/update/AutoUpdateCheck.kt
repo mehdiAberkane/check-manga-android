@@ -55,7 +55,7 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (!AutoUpdatePrefs.isEnabled(applicationContext)) return Result.success()
         // Erreur réseau ou release incohérente : on réessaiera la semaine prochaine, sans insister.
         val info = try {
-            Updater().findUpdate()
+            Updater(applicationContext).findUpdate()
         } catch (e: IOException) {
             null
         } catch (e: UpdateException) {
