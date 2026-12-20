@@ -27,8 +27,8 @@ android {
         applicationId = "com.mangareminder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Un test qui échoue ne doit pas laisser de données à celui d'après (voir testOptions).
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
