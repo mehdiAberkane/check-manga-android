@@ -1,8 +1,11 @@
 package com.mangareminder
 
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.mangareminder.data.Series
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +53,10 @@ class MenuScreensTest : AppTest() {
         awaitText(str(R.string.upcoming_title))
         click(str(R.string.tab_options))
         awaitText(str(R.string.options_backup))
+        // La version installée est affichée sous « Rechercher une mise à jour ».
+        val version = str(R.string.options_version, BuildConfig.VERSION_NAME)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(version))
+        awaitText(version)
         // Plus de menu ⋮ sur l'accueil.
         pressBack()
         awaitText(str(R.string.new_series))
