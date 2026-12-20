@@ -17,10 +17,8 @@ import com.mangareminder.update.UpdateState
 import com.mangareminder.update.UpdateStatus
 import com.mangareminder.update.Updater
 import com.mangareminder.update.isAllowedUrl
-import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class UpdateViewModel(app: Application) : AndroidViewModel(app) {
-    private val updater = Updater()
+    private val updater = Updater(app)
     private var job: Job? = null
 
     val state: StateFlow<UpdateState> = UpdateStatus.state
@@ -40,8 +38,8 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         UpdateScheduler.sync(app)
-        // APK laissé dans le cache par l'ancienne mise à jour intégrée (versions 1.5 et avant).
-        viewModelScope.launch(Dispatchers.IO) { File(app.cacheDir, "update").deleteRecursively() }
+        // APK d'une tentative interrompue (app tuée pendant le téléchargement).
+        if (state.value == UpdateState.Idle) updater.clean()
     }
 
     fun check() {
@@ -55,11 +53,36 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun install(info: UpdateInfo) {
+        if (job?.isActive == true) return
+        if (!updater.canInstall()) {
+            UpdateStatus.set(UpdateState.NeedsPermission(info))
+            return
+        }
+        UpdateStatus.set(UpdateState.Downloading(info, 0f))
+        job = viewModelScope.launch {
+            val result = runReporting {
+                val apk = updater.download(info) { UpdateStatus.set(UpdateState.Downloading(info, it)) }
+                UpdateStatus.set(UpdateState.Installing(info))
+                updater.install(apk)
+                null
+            }
+            // En cas de succès, c'est UpdateInstallReceiver qui donne la suite.
+            if (result != null) UpdateStatus.set(if (result is UpdateState.Failed) result.copy(info = info) else result)
+        }
+    }
+
+    /** Écran des réglages Android où autoriser l'installation ; on revient ensuite à la proposition. */
+    fun permissionSettings(info: UpdateInfo): Intent {
+        UpdateStatus.set(UpdateState.Available(info))
+        return updater.permissionSettingsIntent()
+    }
+
     /**
-     * Ouvre le lien de l'APK dans le navigateur, qui le télécharge ; l'utilisateur l'ouvre ensuite
-     * et l'installeur d'Android le met à jour par-dessus (même signature : la collection est gardée).
+     * Secours si l'installation échoue : le lien de l'APK est ouvert dans le navigateur, qui le télécharge ;
+     * l'installeur d'Android le met ensuite à jour par-dessus (même signature : la collection est gardée).
      */
-    fun download(context: Context, info: UpdateInfo) {
+    fun openInBrowser(context: Context, info: UpdateInfo) {
         // Déjà vérifié à la lecture de la release ; on ne confie au navigateur qu'un lien GitHub en HTTPS.
         if (!isAllowedUrl(info.apk.url)) {
             UpdateStatus.set(UpdateState.Failed(UiMessage(R.string.update_err_url_refused)))
@@ -80,6 +103,7 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismiss() {
         job?.cancel()
+        updater.clean()
         UpdateStatus.set(UpdateState.Idle)
     }
 

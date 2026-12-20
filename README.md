@@ -114,21 +114,22 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   (Material You, Android 12+) ou couleur principale au choix, taille des cases des tomes, fond d'écran tiré
   de la galerie (sélecteur de photos, sans permission), copié et réduit dans l'app, atténué par un filtre
   réglable, derrière toutes les pages. Réglages gardés sur le téléphone, hors collection et hors sauvegarde.
-- Recherche de mise à jour (Options > « Rechercher une mise à jour ») : l'app lit la dernière release
-  stable de GitHub et vérifie son `version.json` (tag, `versionCode` plus récent, APK présent, taille,
-  SHA-256 identique à l'empreinte calculée par GitHub). Seuls les hôtes GitHub sont contactés, en HTTPS.
-  « Télécharger » ouvre le lien de l'APK dans le navigateur ; une fois le fichier ouvert, l'installeur
-  d'Android met l'app à jour par-dessus, sans perdre la collection. L'empreinte SHA-256 attendue est
-  affichée pour vérifier le fichier.
+- Mise à jour (Options > « Rechercher une mise à jour ») : l'app lit la dernière release stable de GitHub
+  et vérifie son `version.json` (tag, `versionCode` plus récent, APK présent, taille, SHA-256 identique à
+  l'empreinte calculée par GitHub). Seuls les hôtes GitHub sont contactés, en HTTPS.
+  « Mettre à jour » télécharge l'APK dans le cache et ne l'installe que si sa taille et son SHA-256 sont
+  ceux annoncés, que c'est bien Manga Reminder, dans la version annoncée (jamais de retour en arrière), et
+  signé avec la même clé que l'app installée. L'installation passe par l'installeur d'Android
+  (`PackageInstaller`) : la première fois, Android fait autoriser l'app à installer des applications, puis
+  chaque mise à jour est confirmée. Comme dans Ongaku, l'écran de confirmation d'Android est gardé et
+  ouvert dès que l'app est à l'écran (Android refuse de l'ouvrir depuis l'arrière-plan), un résultat
+  d'une autre session est ignoré et « Annuler » n'est pas une erreur. En secours, « Ouvrir dans le
+  navigateur » télécharge l'APK par le navigateur ; l'empreinte SHA-256 attendue reste affichée.
 
   Vérification automatique une fois par semaine (réseau requis) : si une version plus récente existe, une
   notification (canal « Mises à jour de l'application », distinct des sorties) le signale, une seule fois
   par version ; un appui ouvre la fenêtre de mise à jour. Rien n'est téléchargé sans l'utilisateur.
   Désactivable dans la fenêtre de mise à jour (« Vérifier chaque semaine et me prévenir »).
-
-  L'app n'installe plus elle-même l'APK (ni permission `REQUEST_INSTALL_PACKAGES`) : Play Protect
-  bloquait la mise à jour, une app qui télécharge et installe des APK ressemblant à une appli malveillante.
-  Play Protect analyse quand même l'APK à l'installation depuis le navigateur.
 
 ## Vérifier un APK téléchargé
 

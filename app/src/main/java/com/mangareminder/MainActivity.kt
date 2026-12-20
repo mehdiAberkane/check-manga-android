@@ -1,5 +1,6 @@
 package com.mangareminder
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -21,7 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.mangareminder.ui.ApiKeyDialog
 import com.mangareminder.ui.AppBackground
@@ -47,6 +51,8 @@ import com.mangareminder.ui.UpdateViewModel
 import com.mangareminder.ui.startBarcodeScan
 import com.mangareminder.ui.theme.MangaReminderTheme
 import com.mangareminder.update.UpdateState
+import com.mangareminder.update.UpdateStatus
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -68,6 +74,20 @@ class MainActivity : ComponentActivity() {
             openUpcoming.value = intent.getBooleanExtra(EXTRA_UPCOMING, false)
             openSeriesId.value = seriesIdOf(intent)
             checkUpdate.value = intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)
+        }
+        // Confirmation de mise à jour demandée par Android : ouverte seulement quand l'app est à l'écran
+        // (Android refuse de l'ouvrir depuis l'arrière-plan, et elle attend sinon le retour dans l'app).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                UpdateStatus.confirmation.filterNotNull().collect { confirm ->
+                    UpdateStatus.confirmationShown()
+                    try {
+                        startActivity(confirm)
+                    } catch (e: ActivityNotFoundException) {
+                        UpdateStatus.set(UpdateState.Failed(UiMessage(R.string.update_err_install_failed)))
+                    }
+                }
+            }
         }
         setContent {
             val appearanceViewModel: AppearanceViewModel = viewModel()
@@ -390,7 +410,9 @@ private fun MangaReminderApp(
     if (updateState != UpdateState.Idle) {
         UpdateDialog(
             state = updateState,
-            onDownload = { updateViewModel.download(context, it) },
+            onInstall = updateViewModel::install,
+            onOpenPermission = { context.startActivity(updateViewModel.permissionSettings(it)) },
+            onOpenInBrowser = { updateViewModel.openInBrowser(context, it) },
             onDismiss = updateViewModel::dismiss,
             autoCheck = autoCheck,
             onAutoCheck = updateViewModel::setAutoCheck,

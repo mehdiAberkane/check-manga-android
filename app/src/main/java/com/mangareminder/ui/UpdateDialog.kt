@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -23,27 +24,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.mangareminder.BuildConfig
 import com.mangareminder.R
 import com.mangareminder.update.UpdateInfo
 import com.mangareminder.update.UpdateState
 
-/** Dialogue unique qui suit la recherche de mise à jour. */
+/** Dialogue unique qui suit toutes les étapes de la mise à jour. */
 @Composable
 fun UpdateDialog(
     state: UpdateState,
-    onDownload: (UpdateInfo) -> Unit,
+    onInstall: (UpdateInfo) -> Unit,
+    onOpenPermission: (UpdateInfo) -> Unit,
+    onOpenInBrowser: (UpdateInfo) -> Unit,
     onDismiss: () -> Unit,
     autoCheck: Boolean = true,
     onAutoCheck: (Boolean) -> Unit = {},
 ) {
+    val busy = state is UpdateState.Downloading || state is UpdateState.Installing
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!busy) onDismiss() },
+        properties = DialogProperties(dismissOnClickOutside = !busy),
         title = {
             Text(
                 stringResource(
                     when (state) {
-                        is UpdateState.Available -> R.string.update_available
+                        is UpdateState.Available, is UpdateState.NeedsPermission -> R.string.update_available
                         is UpdateState.Failed -> R.string.update_failed_title
                         else -> R.string.update_title
                     },
@@ -62,9 +68,26 @@ fun UpdateDialog(
 
                     is UpdateState.Available -> ReleaseDetails(state.info)
 
-                    is UpdateState.Failed -> Text(state.message.text())
+                    is UpdateState.NeedsPermission -> Text(
+                        stringResource(R.string.update_permission, state.info.versionName),
+                    )
+
+                    is UpdateState.Downloading -> Column {
+                        Text(stringResource(R.string.update_downloading, state.info.versionName))
+                        LinearProgressIndicator(
+                            progress = { state.progress.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        )
+                    }
+
+                    is UpdateState.Installing -> Busy(stringResource(R.string.update_installing))
+
+                    is UpdateState.Failed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(state.message.text())
+                        if (state.info != null) Text(stringResource(R.string.update_browser_hint))
+                    }
                 }
-                if (state != UpdateState.Checking && state != UpdateState.Idle) {
+                if (state == UpdateState.UpToDate || state is UpdateState.Available) {
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -82,15 +105,37 @@ fun UpdateDialog(
             }
         },
         confirmButton = {
-            if (state is UpdateState.Available) {
-                TextButton(onClick = { onDownload(state.info) }) { Text(stringResource(R.string.action_download)) }
-            } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) }
+            when (state) {
+                is UpdateState.Available -> TextButton(onClick = {
+                    onInstall(state.info)
+                }) { Text(stringResource(R.string.action_update)) }
+
+                is UpdateState.NeedsPermission ->
+                    TextButton(onClick = {
+                        onOpenPermission(state.info)
+                    }) { Text(stringResource(R.string.action_open_settings)) }
+
+                is UpdateState.Downloading -> TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+
+                is UpdateState.Installing -> {}
+
+                is UpdateState.Failed if state.info != null ->
+                    TextButton(onClick = {
+                        onOpenInBrowser(state.info)
+                    }) { Text(stringResource(R.string.action_download)) }
+
+                else -> TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) }
             }
         },
         dismissButton = {
-            if (state is UpdateState.Available) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_later)) }
+            when {
+                state is UpdateState.Available || state is UpdateState.NeedsPermission ->
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_later)) }
+
+                state is UpdateState.Failed && state.info != null ->
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
             }
         },
     )
@@ -118,5 +163,13 @@ private fun ReleaseDetails(info: UpdateInfo) {
                 Text(info.sha256, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
             }
         }
+    }
+}
+
+@Composable
+private fun Busy(message: String) {
+    Column {
+        Text(message)
+        CircularProgressIndicator(Modifier.padding(top = 16.dp))
     }
 }

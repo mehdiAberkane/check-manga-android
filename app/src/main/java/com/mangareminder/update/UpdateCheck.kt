@@ -1,5 +1,6 @@
 package com.mangareminder.update
 
+import android.content.pm.PackageInstaller
 import androidx.annotation.StringRes
 import com.mangareminder.R
 import com.mangareminder.UiMessage
@@ -125,3 +126,46 @@ fun parseUpdate(release: LatestRelease, versionJson: String): UpdateInfo {
  */
 fun shouldNotifyUpdate(versionCode: Int, installedVersionCode: Int, lastNotifiedVersionCode: Int): Boolean =
     versionCode > installedVersionCode && versionCode > lastNotifiedVersionCode
+
+/**
+ * Contrôle de l'APK téléchargé avant installation (sans dépendance Android, testé en unitaire).
+ * @return null si l'APK peut être installé, sinon l'erreur à afficher.
+ */
+fun checkDownloadedPackage(
+    packageName: String,
+    expectedPackage: String,
+    versionCode: Long,
+    releaseVersionCode: Int,
+    installedVersionCode: Long,
+    downloadedSigners: Set<String>,
+    installedSigners: Set<String>,
+): UiMessage? = when {
+    packageName != expectedPackage -> UiMessage(R.string.update_err_wrong_package)
+
+    // Le code doit être celui annoncé par la release, et jamais un retour en arrière.
+    versionCode != releaseVersionCode.toLong() || versionCode <= installedVersionCode ->
+        UiMessage(R.string.update_err_version_mismatch)
+
+    downloadedSigners.isEmpty() -> UiMessage(R.string.update_err_signature_unreadable)
+
+    downloadedSigners != installedSigners -> UiMessage(R.string.update_err_wrong_signature)
+
+    else -> null
+}
+
+/** Aucune session d'installation. */
+const val NO_SESSION = -1
+
+enum class InstallOutcome { IGNORE, CONFIRM, DONE, CANCELLED, FAILED }
+
+/**
+ * Suite à donner à un résultat de PackageInstaller (sans dépendance Android, testé en unitaire).
+ * Un résultat d'une autre session que celle lancée par l'app (ancienne, ou aucune) est ignoré.
+ */
+fun installOutcome(status: Int, sessionId: Int, expectedSession: Int): InstallOutcome = when {
+    expectedSession == NO_SESSION || sessionId != expectedSession -> InstallOutcome.IGNORE
+    status == PackageInstaller.STATUS_PENDING_USER_ACTION -> InstallOutcome.CONFIRM
+    status == PackageInstaller.STATUS_SUCCESS -> InstallOutcome.DONE
+    status == PackageInstaller.STATUS_FAILURE_ABORTED -> InstallOutcome.CANCELLED
+    else -> InstallOutcome.FAILED
+}
