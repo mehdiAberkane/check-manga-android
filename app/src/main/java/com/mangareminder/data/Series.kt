@@ -251,7 +251,8 @@ private val searchKeys = ConcurrentHashMap<String, String>()
 
 private const val MAX_CACHED_KEYS = 20_000
 
-private fun computeSearchKey(text: String): String = Normalizer.normalize(
+/** Comme [searchKey], sans cache : pour un texte lu une seule fois (description d'un livre). */
+internal fun computeSearchKey(text: String): String = Normalizer.normalize(
     Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, ""),
     Normalizer.Form.NFC,
 )

@@ -4,12 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import com.mangareminder.data.ScanMatch
 import com.mangareminder.data.Series
@@ -29,8 +31,9 @@ class ScanFromSeriesTest : AppTest() {
 
     /** Dernier appel reçu par la fenêtre : (bouton, couverture). */
     private var call: Pair<String, String?>? = null
+    private var created: ScanMatch.NewSeries? = null
 
-    private fun show(match: ScanMatch, bookCover: String? = cover) {
+    private fun show(match: ScanMatch, bookCover: String? = cover, collection: List<Series> = emptyList()) {
         val scenario = ActivityScenario.launch(ComponentActivity::class.java)
         scenario.onActivity { activity ->
             activity.setContent {
@@ -42,8 +45,9 @@ class ScanFromSeriesTest : AppTest() {
                         onMarkOwned = { _, c -> call = "owned" to c },
                         onApplyCover = { _, c -> call = "cover" to c },
                         onAddOtherBook = { call = "other" to null },
-                        onCreateSeries = {},
+                        onCreateSeries = { created = it },
                         onDismiss = {},
+                        collection = collection,
                     )
                 }
             }
@@ -90,6 +94,24 @@ class ScanFromSeriesTest : AppTest() {
         click(str(R.string.scan_apply_cover))
         compose.waitUntil(TIMEOUT_MS) { call != null }
         assertEquals("cover" to cover, call)
+    }
+
+    @Test
+    fun volumeTitle_asksForTheSeriesName_andAddsToTheExistingSeries() {
+        val opm = Series(id = 2, title = "One Punch Man", ownedVolumes = (1..10).toSet())
+        show(
+            ScanMatch.NewSeries("L'insectomonstre", "", 11, titleIsVolumeTitle = true),
+            collection = listOf(naruto, opm),
+        )
+        awaitText(str(R.string.scan_volume_title, "L'insectomonstre"))
+        // Aucun nom proposé : le bouton reste inactif tant que la série n'est pas indiquée.
+        compose.onNodeWithText(str(R.string.scan_create_series, "")).assertIsNotEnabled()
+        compose.onNodeWithText(str(R.string.scan_series_name)).performTextInput("one-punch man")
+        awaitText(str(R.string.scan_series_exists))
+        click(str(R.string.scan_add_to_series, "One Punch Man"))
+        compose.waitUntil(TIMEOUT_MS) { created != null }
+        assertEquals("one-punch man", created!!.suggestedTitle)
+        assertEquals(11, created!!.volume)
     }
 
     @Test

@@ -257,6 +257,11 @@
     <string name="scan_book">« %1$s »</string>
     <string name="scan_not_in_collection">Cette série n\'est pas dans ta collection.</string>
     <string name="scan_create_series">Créer « %1$s »</string>
+    <string name="scan_add_to_series">Ajouter à « %1$s »</string>
+    <string name="scan_volume_title">« %1$s » semble être le titre du tome, pas celui de la série : indique le nom de la série.</string>
+    <string name="scan_series_name">Nom de la série</string>
+    <string name="scan_series_exists">Déjà dans ta collection : le tome y sera ajouté.</string>
+    <string name="scan_volume_number">Numéro du tome</string>
     <string name="scan_again">Scanner un autre</string>
     <string name="scan_isbn_label">ISBN (au dos du livre)</string>
     <string name="scan_isbn_invalid">Ce n\'est pas un ISBN valide.</string>
