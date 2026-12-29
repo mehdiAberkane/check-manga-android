@@ -26,9 +26,12 @@ class CoverTest {
     }
 
     @Test
-    fun `seuls les serveurs d'images de Google Books sont acceptés`() {
+    fun `seuls les serveurs d'images connus sont acceptés`() {
         assertTrue(isSafeCoverUrl(gb))
         assertTrue(isSafeCoverUrl("https://books.googleusercontent.com/content?id=x"))
+        assertTrue(isSafeCoverUrl("https://covers.openlibrary.org/b/id/1-M.jpg"))
+        // Hôte de redirection seulement, jamais une adresse enregistrée.
+        assertFalse(isSafeCoverUrl("https://ia903200.us.archive.org/x.jpg"))
         assertFalse(isSafeCoverUrl("https://evil.example/cover.jpg"))
         assertFalse(isSafeCoverUrl("https://books.google.com.evil.example/x"))
         assertFalse(isSafeCoverUrl("https://user@books.google.com/x"))
@@ -38,6 +41,33 @@ class CoverTest {
         assertNull(normalizeCoverUrl("javascript:alert(1)"))
         assertNull(normalizeCoverUrl(""))
         assertNull(normalizeCoverUrl(null))
+    }
+
+    @Test
+    fun `photo acceptée comme couverture, sans chemin possible`() {
+        assertEquals("1735500000000.jpg", photoFileName(photoCover(1_735_500_000_000)))
+        assertTrue(isSafeCover("photo:12"))
+        assertTrue(isSafeCover(gb))
+        assertFalse(isSafeCoverUrl("photo:12"))
+        listOf("photo:", "photo:../../x", "photo:1/2", "photo:12 ", "photo:-1", "photo:" + "1".repeat(20), "file:///x")
+            .forEach { assertFalse(it, isSafeCover(it)) }
+    }
+
+    @Test
+    fun `photo conservée dans series json`() {
+        val series = listOf(Series(1, "Naruto", cover = photoCover(5)))
+        assertEquals(series, SeriesRepository.fromJson(SeriesRepository.toJson(series)))
+        val bad = """[{"id": 1, "title": "Naruto", "owned": [], "cover": "photo:../series"}]"""
+        assertNull(SeriesRepository.fromJson(bad).single().cover)
+    }
+
+    @Test
+    fun `photo supprimée seulement si inutilisée depuis longtemps`() {
+        val now = 10 * UNUSED_PHOTO_KEPT_MS
+        val old = now - UNUSED_PHOTO_KEPT_MS - 1
+        val series = listOf(Series(1, "Naruto", cover = photoCover(1)), Series(2, "Bleach", cover = gb))
+        val files = mapOf("1.jpg" to old, "2.jpg" to old, "3.jpg" to now - 1, "4.jpg.tmp" to old)
+        assertEquals(listOf("2.jpg", "4.jpg.tmp"), photosToDelete(files, series, now))
     }
 
     @Test

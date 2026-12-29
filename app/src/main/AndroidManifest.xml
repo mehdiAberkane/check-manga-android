@@ -68,6 +68,17 @@
         <receiver
             android:name=".releases.OwnedVolumeReceiver"
             android:exported="false" />
+
+        <!-- Donne à l'appareil photo l'accès au seul fichier où écrire la photo d'une couverture. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

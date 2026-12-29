@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Android 12 et plus : sauvegarde Google et transfert vers un nouveau téléphone.
-  Seule la collection est sauvegardée. Une règle « include » exclut tout le reste :
+  Seules la collection et les photos de couverture sont sauvegardées. Une règle « include » exclut tout le reste :
   fichiers temporaires (*.tmp), fichier illisible mis de côté (series.json.corrupt),
   cache des sorties (releases.json, reconstruit à la prochaine vérification),
   base de WorkManager (tâches reprogrammées au lancement) et cache.
@@ -10,8 +10,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="series.json" />
+        <include domain="file" path="photos/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="series.json" />
+        <include domain="file" path="photos/" />
     </device-transfer>
 </data-extraction-rules>

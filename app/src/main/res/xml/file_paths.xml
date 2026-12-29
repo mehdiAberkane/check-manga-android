@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seul dossier partageable : celui où l'appareil photo écrit la photo d'une couverture. -->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

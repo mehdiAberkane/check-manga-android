@@ -165,10 +165,12 @@ object Http {
         return requireAllowed(URL(current, location), hosts)
     }
 
-    /** HTTPS, hôte de la liste, sans identifiants ni port exotique. */
+    /** HTTPS, hôte de la liste (« .exemple.org » : ses sous-domaines), sans identifiants ni port exotique. */
     fun requireAllowed(url: URL, hosts: Set<String>): URL {
         requireHttps(url)
-        if (url.host.lowercase() !in hosts || url.userInfo != null || url.port !in setOf(-1, 443)) {
+        val host = url.host.lowercase()
+        val allowed = host in hosts || hosts.any { it.startsWith('.') && host.endsWith(it) }
+        if (!allowed || url.userInfo != null || url.port !in setOf(-1, 443)) {
             throw IOException("Hôte non autorisé : ${url.host}")
         }
         return url

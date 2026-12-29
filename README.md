@@ -85,10 +85,16 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
   jamais réaffichée en entier (seulement ses 4 derniers caractères). « Tester » vérifie une clé avant
   ou après l'enregistrement ; le message « quota épuisé » d'une fiche mène à ce réglage.
 - Couvertures : la fiche d'une série propose « Choisir la couverture » parmi celles trouvées sur Google
-  Books (une recherche, seulement à la demande). Sans choix, une série surveillée prend la couverture du
-  plus petit tome trouvé. Miniatures en HTTPS depuis les serveurs d'images de Google Books uniquement,
-  500 Ko au plus, gardées dans le cache de l'app (hors sauvegarde). La couverture choisie est enregistrée
-  dans `series.json` (champ `cover`, facultatif) et donc dans l'export.
+  Books et [Open Library](https://openlibrary.org) (une recherche sur chacun, seulement à la demande). Le titre
+  cherché peut être corrigé sans renommer la série (titre original, anglais…). Sans choix, une série surveillée
+  prend la couverture du plus petit tome trouvé. Miniatures en HTTPS depuis les serveurs d'images de Google Books
+  et d'Open Library (archive.org) uniquement, 500 Ko au plus, gardées dans le cache de l'app (hors sauvegarde).
+  La couverture choisie est enregistrée dans `series.json` (champ `cover`, facultatif) et donc dans l'export.
+  AniList, Kitsu et MangaDex ne sont pas utilisés : leurs conditions ne le permettent pas à cette app.
+- Couverture en photo : « Prendre une photo » ou « Galerie », pour les titres introuvables. L'image est réduite
+  (800 px) et copiée dans les fichiers de l'app (`photos/`), sans permission demandée. Elle est incluse dans la
+  sauvegarde Android, mais **pas dans l'export JSON**, qui n'en garde que la référence : importé sur un autre
+  téléphone, il laisse un cadre vide à la place de la photo. Une photo inutilisée est supprimée après 30 jours.
 - Liste « À acheter » (Options) : tomes manquants et nouveaux tomes trouvés par la surveillance (parus ou à
   paraître), toutes séries confondues, avec un bouton Partager (texte simple, ex. « One Piece : 45, 47-48 »).
 - « Acheter… » (liste « À acheter » et fiche d'une série) : pour chaque tome à acheter, un bouton ouvre une

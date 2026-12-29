@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 8 à 11 : sauvegarde Google. Seule la collection est sauvegardée
+  Android 8 à 11 : sauvegarde Google. Seules la collection et les photos de couverture sont sauvegardées
   (voir data_extraction_rules.xml, à garder en phase).
 -->
 <full-backup-content>
     <include domain="file" path="series.json" />
+    <include domain="file" path="photos/" />
 </full-backup-content>

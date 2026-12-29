@@ -19,7 +19,8 @@ import com.mangareminder.releases.MAX_COVER_BYTES
 import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.coverCacheName
 import com.mangareminder.releases.formatReleaseDate
-import com.mangareminder.releases.isSafeCoverUrl
+import com.mangareminder.releases.isSafeCover
+import com.mangareminder.ui.PhotoCovers
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -111,8 +112,8 @@ object NextReleaseWidgetUpdater {
 
     /** Couverture déjà téléchargée par l'app : le widget ne fait aucune requête réseau. */
     private fun cachedCover(context: Context, url: String): Bitmap? = runCatching {
-        if (!isSafeCoverUrl(url)) return null
-        val file = File(File(context.cacheDir, "covers"), coverCacheName(url))
+        if (!isSafeCover(url)) return null
+        val file = PhotoCovers.file(context, url) ?: File(File(context.cacheDir, "covers"), coverCacheName(url))
         if (file.length() !in 1..MAX_COVER_BYTES.toLong()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)

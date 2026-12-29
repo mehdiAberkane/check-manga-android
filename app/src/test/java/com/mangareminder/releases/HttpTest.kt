@@ -38,6 +38,23 @@ class HttpTest {
     }
 
     @Test
+    fun `sous-domaines acceptés seulement s'ils sont prévus`() {
+        val from = URL("https://covers.openlibrary.org/b/id/1-M.jpg")
+        listOf("https://archive.org/x", "https://ia903200.us.archive.org/x.jpg").forEach {
+            assertEquals(URL(it), Http.redirectTarget(from, it, COVER_DOWNLOAD_HOSTS))
+        }
+        listOf(
+            "https://us.archive.org.evil.example/x",
+            "https://evil-us.archive.org/x",
+            "https://web.archive.org/x",
+            "http://ia903200.us.archive.org/x.jpg",
+        ).forEach {
+            assertThrows(IOException::class.java) { Http.redirectTarget(from, it, COVER_DOWNLOAD_HOSTS) }
+        }
+        assertThrows(IOException::class.java) { Http.requireAllowed(URL("https://a.www.googleapis.com/x"), api) }
+    }
+
+    @Test
     fun `redirection refusée vers HTTP, vers un hôte hors liste ou sans adresse`() {
         assertThrows(IOException::class.java) { Http.redirectTarget(page, "http://www.googleapis.com/books", api) }
         assertThrows(IOException::class.java) { Http.redirectTarget(page, "https://books.google.com/x", api) }
