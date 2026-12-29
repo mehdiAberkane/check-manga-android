@@ -1,6 +1,7 @@
 package com.mangareminder.ui.theme
 
 import android.os.Build
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -9,8 +10,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.view.WindowCompat
 
 /** Couleurs d'une teinte : principale, texte dessus, conteneur, texte dessus, secondaire. */
 private class Palette(
@@ -24,9 +28,9 @@ private class Palette(
 private fun lightPalette(accent: Accent) = when (accent) {
     Accent.RED -> Palette(0xFFC62828, 0xFFFFFFFF, 0xFFFFDAD5, 0xFF410001, 0xFF775651)
     Accent.BLUE -> Palette(0xFF1565C0, 0xFFFFFFFF, 0xFFD6E3FF, 0xFF001B3E, 0xFF555F71)
-    Accent.GREEN -> Palette(0xFF2E7D32, 0xFFFFFFFF, 0xFFB7F1B0, 0xFF002204, 0xFF52634F)
+    Accent.GREEN -> Palette(0xFF27702B, 0xFFFFFFFF, 0xFFB7F1B0, 0xFF002204, 0xFF52634F)
     Accent.PURPLE -> Palette(0xFF6A1B9A, 0xFFFFFFFF, 0xFFF3DAFF, 0xFF2C0050, 0xFF665A6F)
-    Accent.ORANGE -> Palette(0xFFE65100, 0xFFFFFFFF, 0xFFFFDBCB, 0xFF351000, 0xFF765749)
+    Accent.ORANGE -> Palette(0xFFB84000, 0xFFFFFFFF, 0xFFFFDBCB, 0xFF351000, 0xFF765749)
 }
 
 private fun darkPalette(accent: Accent) = when (accent) {
@@ -49,7 +53,7 @@ private fun lightScheme(accent: Accent): ColorScheme = lightPalette(accent).let 
         secondary = Color(it.secondary),
         background = Color(0xFFFFFBFF),
         surface = Color(0xFFFFFBFF),
-    )
+    ).tinted()
 }
 
 private fun darkScheme(accent: Accent): ColorScheme = darkPalette(accent).let {
@@ -59,6 +63,29 @@ private fun darkScheme(accent: Accent): ColorScheme = darkPalette(accent).let {
         primaryContainer = Color(it.container),
         onPrimaryContainer = Color(it.onContainer),
         secondary = Color(it.secondary),
+    ).tinted()
+}
+
+/** Thème d'origine, dans la couleur choisie. */
+internal fun classicScheme(accent: Accent, dark: Boolean): ColorScheme =
+    if (dark) darkScheme(accent) else lightScheme(accent)
+
+/**
+ * Menu du bas, onglet actif, cartes et fenêtres teintés par la couleur principale : sans cela, Material garde
+ * son gris violacé quelle que soit la couleur choisie.
+ */
+private fun ColorScheme.tinted(): ColorScheme {
+    fun tint(part: Float) = lerp(surface, primary, part)
+    return copy(
+        // Plus soutenu que le menu, pour que l'onglet actif s'en détache.
+        secondaryContainer = tint(0.30f),
+        onSecondaryContainer = onPrimaryContainer,
+        surfaceTint = primary,
+        surfaceVariant = tint(0.12f),
+        surfaceContainerLow = tint(0.04f),
+        surfaceContainer = tint(0.12f),
+        surfaceContainerHigh = tint(0.07f),
+        surfaceContainerHighest = tint(0.10f),
     )
 }
 
@@ -77,14 +104,23 @@ val dynamicColorAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSIO
 fun MangaReminderTheme(settings: AppearanceSettings = AppearanceSettings(), content: @Composable () -> Unit) {
     val dark = settings.isDark(isSystemInDarkTheme())
     val context = LocalContext.current
+    val classic = settings.appTheme == AppTheme.CLASSIC
     var scheme = when {
-        settings.dynamicColor && dynamicColorAvailable ->
+        classic && settings.dynamicColor && dynamicColorAvailable ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
 
-        dark -> darkScheme(settings.accent)
-
-        else -> lightScheme(settings.accent)
+        else -> themeScheme(settings.appTheme, settings.accent, dark)
     }
-    if (dark && settings.pureBlack) scheme = scheme.pureBlack()
+    if (classic && dark && settings.pureBlack) scheme = scheme.pureBlack()
+    // Heure, batterie… : lisibles sur le thème de l'app, même si le téléphone est dans l'autre mode.
+    val window = LocalActivity.current?.window
+    if (window != null) {
+        SideEffect {
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
     MaterialTheme(colorScheme = scheme, content = content)
 }

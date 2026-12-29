@@ -259,6 +259,7 @@ private fun MangaReminderApp(
         AppearanceScreen(
             settings = appearance,
             onBack = { showAppearance = false },
+            onAppTheme = appearanceViewModel::setAppTheme,
             onThemeMode = appearanceViewModel::setThemeMode,
             onPureBlack = appearanceViewModel::setPureBlack,
             onDynamicColor = appearanceViewModel::setDynamicColor,
