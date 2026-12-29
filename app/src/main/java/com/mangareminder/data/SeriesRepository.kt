@@ -1,7 +1,7 @@
 package com.mangareminder.data
 
 import android.content.Context
-import com.mangareminder.releases.isSafeCoverUrl
+import com.mangareminder.releases.isSafeCover
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -210,7 +210,7 @@ class SeriesRepository(dir: File) {
                     ownedVolumes = volumes,
                     watched = o.optBoolean("watched", false),
                     // Champ facultatif : une adresse invalide est ignorée plutôt que de refuser la sauvegarde.
-                    cover = o.optString("cover").takeIf { isSafeCoverUrl(it) },
+                    cover = o.optString("cover").takeIf { isSafeCover(it) },
                     // Champ facultatif : absent ou inconnu, la série est en cours de parution.
                     status = PublicationStatus.fromKey(o.optString("status")),
                     rating = rating(o, strict = strictTitles),

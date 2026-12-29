@@ -33,10 +33,11 @@ import com.mangareminder.data.normalizeIsbn
 import com.mangareminder.data.seriesNamed
 import com.mangareminder.data.volumesToUndo
 import com.mangareminder.releases.CheckError
+import com.mangareminder.releases.CoverChoice
 import com.mangareminder.releases.GoogleBooksKeyStore
 import com.mangareminder.releases.GoogleBooksSource
 import com.mangareminder.releases.KeyTestResult
-import com.mangareminder.releases.Release
+import com.mangareminder.releases.OpenLibrarySource
 import com.mangareminder.releases.ReleaseScheduler
 import com.mangareminder.releases.ReleaseStore
 import com.mangareminder.releases.SeriesReleases
@@ -44,10 +45,13 @@ import com.mangareminder.releases.SeriesSuggestion
 import com.mangareminder.releases.coverChoices
 import com.mangareminder.releases.lookupIsbnBooks
 import com.mangareminder.releases.maskApiKey
+import com.mangareminder.releases.mergeChoices
 import com.mangareminder.releases.normalizeApiKey
 import java.io.InputStream
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +92,7 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
             store.load()
             ReleaseScheduler.sync(app, store.anyWatched)
             CoverCache.cleanUpDaily(app, store.series.value, ReleaseStore.data.value)
+            if (!store.unreadable.value) PhotoCovers.cleanUp(app, store.series.value)
         }
     }
 
@@ -147,36 +152,48 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
     /** Recherche de couvertures en cours ou terminée, pour le choix de la couverture d'une série. */
     val coverSearch: StateFlow<CoverSearch?> = _coverSearch.asStateFlow()
 
+    private var coverJob: Job? = null
+
     /**
-     * Recherche Google Books lancée par l'utilisateur (le quota de l'API est limité).
-     * Si elle échoue, on propose au moins les couvertures déjà trouvées par la surveillance.
+     * Recherche lancée par l'utilisateur (le quota de Google Books est limité), sur toutes les sources en
+     * même temps. Une source en panne n'empêche pas de proposer les autres, ni les couvertures déjà
+     * trouvées par la surveillance.
+     * @param title titre cherché ; celui de la série n'est pas modifié.
      */
-    fun searchCovers(series: Series) {
-        if (_coverSearch.value == CoverSearch.Loading) return
+    fun searchCovers(series: Series, title: String = series.title) {
+        val query = title.trim().take(SeriesRepository.MAX_TITLE_LENGTH).ifEmpty { return }
+        coverJob?.cancel()
         _coverSearch.value = CoverSearch.Loading
-        viewModelScope.launch {
-            val found = withContext(Dispatchers.IO) { runCatching { GoogleBooksSource.search(series.title) } }
-            val cached = releases.value[series.id]?.releases.orEmpty()
-            _coverSearch.value = found.fold(
-                onSuccess = { CoverSearch.Results(coverChoices(it + cached)) },
-                onFailure = {
-                    if (coverChoices(cached).isEmpty()) {
-                        CoverSearch.Failed
-                    } else {
-                        CoverSearch.Results(coverChoices(cached), partial = true)
-                    }
-                },
+        coverJob = viewModelScope.launch {
+            val google = async(Dispatchers.IO) { runCatching { coverChoices(GoogleBooksSource.search(query)) } }
+            val openLibrary = async(Dispatchers.IO) { runCatching { OpenLibrarySource.covers(query) } }
+            val found = mapOf(
+                GoogleBooksSource.name to google.await(),
+                OpenLibrarySource.NAME to openLibrary.await(),
+            )
+            val cached = coverChoices(releases.value[series.id]?.releases.orEmpty())
+            _coverSearch.value = CoverSearch.Results(
+                choices = mergeChoices(found.values.flatMap { it.getOrDefault(emptyList()) } + cached),
+                failedSources = found.filterValues { it.isFailure }.keys.toList(),
             )
         }
+    }
+
+    /** Copie la photo ou l'image choisie et en fait la couverture. @return false si elle n'a pas pu être lue. */
+    suspend fun choosePhoto(id: Long, uri: Uri): Boolean {
+        val cover = PhotoCovers.save(getApplication(), uri) ?: return false
+        chooseCover(id, cover)
+        return true
     }
 
     /** null : revenir à la couverture automatique. */
     fun chooseCover(id: Long, url: String?) {
         store.setCover(id, url)
-        _coverSearch.value = null
+        dismissCoverSearch()
     }
 
     fun dismissCoverSearch() {
+        coverJob?.cancel()
         _coverSearch.value = null
     }
 
@@ -471,9 +488,8 @@ class SeriesViewModel(app: Application) : AndroidViewModel(app) {
 sealed interface CoverSearch {
     data object Loading : CoverSearch
 
-    /** partial : Google Books n'a pas répondu, seules les couvertures déjà connues sont proposées. */
-    data class Results(val choices: List<Release>, val partial: Boolean = false) : CoverSearch
-    data object Failed : CoverSearch
+    /** [failedSources] : sources qui n'ont pas répondu, à dire à l'utilisateur. */
+    data class Results(val choices: List<CoverChoice>, val failedSources: List<String> = emptyList()) : CoverSearch
 }
 
 sealed interface ScanState {

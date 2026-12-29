@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import com.mangareminder.data.Series
-import com.mangareminder.releases.COVER_HOSTS
+import com.mangareminder.releases.COVER_DOWNLOAD_HOSTS
 import com.mangareminder.releases.Http
 import com.mangareminder.releases.MAX_COVER_BYTES
 import com.mangareminder.releases.RecentFailures
@@ -74,13 +74,19 @@ object CoverCache {
     private const val CLEANUP_INTERVAL_MS = 24L * 60 * 60 * 1000
 
     suspend fun load(context: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
-        if (!isSafeCoverUrl(url)) return@withContext null
         memory.get(url)?.let { return@withContext it }
+        PhotoCovers.file(context, url)?.let { photo ->
+            val bytes = photo.takeIf { it.length() in 1..MAX_COVER_BYTES.toLong() }?.readBytes()
+            return@withContext bytes?.let(::decode)?.also { memory.put(url, it) }
+        }
+        if (!isSafeCoverUrl(url)) return@withContext null
         if (failures.isRecent(url)) return@withContext null
         val dir = File(context.cacheDir, "covers").apply { mkdirs() }
         val file = File(dir, coverCacheName(url))
         val bytes = file.takeIf { it.length() in 1..MAX_COVER_BYTES.toLong() }?.readBytes()
-            ?: runCatching { Http.getBytes(URL(url), MAX_COVER_BYTES, COVER_HOSTS) }.getOrNull()?.also { downloaded ->
+            ?: runCatching {
+                Http.getBytes(URL(url), MAX_COVER_BYTES, COVER_DOWNLOAD_HOSTS)
+            }.getOrNull()?.also { downloaded ->
                 runCatching {
                     val tmp = File(dir, "${file.name}.tmp")
                     tmp.writeBytes(downloaded)

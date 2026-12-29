@@ -1,6 +1,6 @@
 package com.mangareminder.data
 
-import com.mangareminder.releases.isSafeCoverUrl
+import com.mangareminder.releases.isSafeCover
 import java.io.IOException
 import java.time.Instant
 import java.time.YearMonth
@@ -116,7 +116,7 @@ class CollectionStore(
         }
         // Deux ajouts dans la même milliseconde ne doivent pas partager un id.
         val id = freeSeriesId(_series.value.mapTo(HashSet()) { it.id }, clock())
-        val safeCover = cover?.takeIf { isSafeCoverUrl(it) }
+        val safeCover = cover?.takeIf { isSafeCover(it) }
         update { it + Series(id = id, title = name, totalVolumes = totalVolumes, cover = safeCover, wish = wish) }
         return id
     }

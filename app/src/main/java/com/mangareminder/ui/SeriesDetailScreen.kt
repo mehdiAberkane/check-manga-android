@@ -3,8 +3,12 @@
 package com.mangareminder.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -52,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -90,6 +95,7 @@ import com.mangareminder.releases.SeriesReleases
 import com.mangareminder.releases.autoCover
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.launch
 
 @Composable
 fun SeriesDetailScreen(
@@ -105,8 +111,11 @@ fun SeriesDetailScreen(
     onToggleWatch: () -> Unit,
     onCheckNow: () -> Unit,
     coverSearch: CoverSearch?,
-    onSearchCovers: () -> Unit,
+    /** Cherche des couvertures pour ce titre, qui peut différer de celui de la série. */
+    onSearchCovers: (String) -> Unit,
     onChooseCover: (String?) -> Unit,
+    /** Fait d'une photo ou d'une image la couverture ; faux si elle n'a pas pu être lue. */
+    onChoosePhoto: suspend (Uri) -> Boolean,
     onDismissCoverSearch: () -> Unit,
     onSetRead: (volume: Int, read: Boolean) -> Unit,
     onLend: (volume: Int, to: String) -> Unit,
@@ -132,6 +141,22 @@ fun SeriesDetailScreen(
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { canNotify = ReleaseNotifier.canNotify(context) }
+    // Lanceurs gardés sur la fiche, pas dans la fenêtre : la photo revient même si Android a relancé l'app.
+    val scope = rememberCoroutineScope()
+    val photoFailed = stringResource(R.string.cover_photo_failed)
+    val noCamera = stringResource(R.string.cover_no_camera)
+    val usePhoto: suspend (Uri) -> Unit = {
+        if (!onChoosePhoto(it)) Toast.makeText(context, photoFailed, Toast.LENGTH_SHORT).show()
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        scope.launch {
+            if (taken) usePhoto(PhotoCovers.captureUri(context))
+            PhotoCovers.discardCapture(context)
+        }
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { usePhoto(uri) }
+    }
     var showEdit by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     var showAddVolumes by rememberSaveable { mutableStateOf(false) }
@@ -204,7 +229,7 @@ fun SeriesDetailScreen(
                 SummaryCard(
                     series,
                     cover = series.cover ?: releases.autoCover(),
-                    onChooseCover = onSearchCovers,
+                    onChooseCover = { onSearchCovers(series.title) },
                     onBuy = { showBuy = true }.takeIf { buyVolumes(series, releases).isNotEmpty() },
                 )
             }
@@ -297,8 +322,20 @@ fun SeriesDetailScreen(
     coverSearch?.let {
         CoverChooserDialog(
             search = it,
+            seriesTitle = series.title,
             hasChosenCover = series.cover != null,
+            onSearch = onSearchCovers,
             onChoose = onChooseCover,
+            onTakePhoto = {
+                try {
+                    camera.launch(PhotoCovers.captureUri(context))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, noCamera, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onPickImage = {
+                gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
             onDismiss = onDismissCoverSearch,
         )
     }
