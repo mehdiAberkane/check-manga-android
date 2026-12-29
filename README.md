@@ -203,8 +203,11 @@ en lieu sûr : sans eux, impossible de publier une mise à jour installable par-
 Après une mise à jour de dépendance ou de plugin, régénérer ce fichier :
 
 ```bash
-./gradlew --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease
+./gradlew --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease :app:cyclonedxDirectBom
 ```
+
+`:app:cyclonedxDirectBom` (SBOM, lancé par la CI) lit des `.pom` que les autres tâches n'utilisent pas : sans
+lui, leurs empreintes manquent et la CI échoue.
 
 `aapt2` est un artefact propre à chaque système : Gradle n'enregistre que celui de la machine. Ajouter à
 la main les variantes `-linux.jar` (utilisée par la CI) et `-osx.jar`, avec leur SHA-256, en vérifiant le
@@ -216,7 +219,7 @@ que la compilation locale ne télécharge pas. Pour les enregistrer d'un coup, r
 vide (PowerShell) :
 
 ```powershell
-$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease; Remove-Item Env:GRADLE_USER_HOME
+$env:GRADLE_USER_HOME = "$env:TEMP\gradle-home-vierge"; .\gradlew.bat --no-daemon --write-verification-metadata sha256 spotlessCheck lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease :app:cyclonedxDirectBom; Remove-Item Env:GRADLE_USER_HOME
 ```
 
 S'il en manque encore, le log de la CI indique « Dependency verification failed » avec le nom des
