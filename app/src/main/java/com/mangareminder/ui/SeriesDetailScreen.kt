@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -410,12 +412,16 @@ private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Uni
                 if (series.loans.isNotEmpty()) {
                     Text(loansSummary(series), style = MaterialTheme.typography.bodyMedium)
                 }
-                TextButton(onClick = onChooseCover, contentPadding = PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.cover_choose))
+                // La couleur principale manque de contraste sur ce fond teinté dans certains thèmes.
+                val linkColors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                TextButton(onClick = onChooseCover, contentPadding = PaddingValues(0.dp), colors = linkColors) {
+                    Text(stringResource(R.string.cover_choose), textDecoration = TextDecoration.Underline)
                 }
                 onBuy?.let {
-                    TextButton(onClick = it, contentPadding = PaddingValues(0.dp)) {
-                        Text(stringResource(R.string.buy_action))
+                    TextButton(onClick = it, contentPadding = PaddingValues(0.dp), colors = linkColors) {
+                        Text(stringResource(R.string.buy_action), textDecoration = TextDecoration.Underline)
                     }
                 }
             }

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import com.mangareminder.ui.theme.Accent
+import com.mangareminder.ui.theme.AppTheme
 import com.mangareminder.ui.theme.AppearanceSettings
 import com.mangareminder.ui.theme.GridSize
 import com.mangareminder.ui.theme.MAX_BACKGROUND_DIM
@@ -45,6 +46,7 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
         _settings.value = s
         prefs.edit {
             putString("theme", s.themeMode.name)
+            putString("app_theme", s.appTheme.name)
             putBoolean("dynamic", s.dynamicColor)
             putString("accent", s.accent.name)
             putBoolean("pure_black", s.pureBlack)
@@ -56,6 +58,7 @@ class AppearanceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setThemeMode(mode: ThemeMode) = change { it.copy(themeMode = mode) }
+    fun setAppTheme(theme: AppTheme) = change { it.copy(appTheme = theme) }
     fun setDynamicColor(enabled: Boolean) = change { it.copy(dynamicColor = enabled) }
     fun setAccent(accent: Accent) = change { it.copy(accent = accent) }
     fun setPureBlack(enabled: Boolean) = change { it.copy(pureBlack = enabled) }

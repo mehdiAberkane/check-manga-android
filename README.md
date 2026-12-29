@@ -116,8 +116,10 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Widget « Prochaine sortie » : la prochaine sortie attendue parmi les séries surveillées (couverture si elle
   est déjà dans le cache de l'app, titre, tome, jours restants), lue dans le cache des sorties sans requête
   réseau. Sans sortie annoncée, il l'indique ; un appui ouvre « Prochaines sorties ».
-- Apparence (Options) : thème comme le téléphone / clair / sombre, noir pur (OLED), couleurs du téléphone
-  (Material You, Android 12+) ou couleur principale au choix, taille des cases des tomes, fond d'écran tiré
+- Apparence (Options) : neuf thèmes, choisis sur une vignette, qui colorent toute l'app, menu du bas compris
+  (Classique, Manga, Sakura, Océan, Forêt, Néon, Papier, Terminal, Contraste élevé). Mode comme le téléphone /
+  clair / sombre ; Néon et Terminal n'existent qu'en sombre, Papier qu'en clair. Pour le thème Classique : noir
+  pur (OLED), couleurs du téléphone (Material You, Android 12+) ou couleur principale au choix. Taille des cases des tomes, fond d'écran tiré
   de la galerie (sélecteur de photos, sans permission), copié et réduit dans l'app, atténué par un filtre
   réglable, derrière toutes les pages. Réglages gardés sur le téléphone, hors collection et hors sauvegarde.
 - Mise à jour (Options > « Rechercher une mise à jour ») : l'app lit la dernière release stable de GitHub

@@ -51,6 +51,27 @@ class AppearanceTest {
     }
 
     @Test
+    fun `thème relu, inconnu ou absent = thème d'origine`() {
+        assertEquals(AppTheme.OCEAN, read(mapOf("app_theme" to "OCEAN")).appTheme)
+        assertEquals(AppTheme.CLASSIC, read(mapOf("app_theme" to "VERRE")).appTheme)
+        // Réglages d'une version sans thèmes : rien ne change.
+        val old = read(mapOf("theme" to "DARK", "accent" to "BLUE"))
+        assertEquals(AppearanceSettings(themeMode = ThemeMode.DARK, accent = Accent.BLUE), old)
+    }
+
+    @Test
+    fun `thème à un seul mode, mode imposé`() {
+        for (mode in ThemeMode.entries) {
+            for (system in listOf(true, false)) {
+                assertTrue(AppearanceSettings(themeMode = mode, appTheme = AppTheme.NEON).isDark(system))
+                assertTrue(AppearanceSettings(themeMode = mode, appTheme = AppTheme.TERMINAL).isDark(system))
+                assertFalse(AppearanceSettings(themeMode = mode, appTheme = AppTheme.PAPER).isDark(system))
+            }
+        }
+        assertTrue(AppTheme.entries.all { it.hasLight || it.hasDark })
+    }
+
+    @Test
     fun `thème sombre selon le mode`() {
         assertTrue(AppearanceSettings(themeMode = ThemeMode.SYSTEM).isDark(systemDark = true))
         assertFalse(AppearanceSettings(themeMode = ThemeMode.SYSTEM).isDark(systemDark = false))

@@ -4,6 +4,26 @@ package com.mangareminder.ui.theme
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/**
+ * Thème de l'app : toutes ses couleurs, menu du bas compris (voir ThemeColors). [CLASSIC] est celui d'origine,
+ * le seul à suivre [Accent], le noir pur et les couleurs du téléphone. Certains n'existent qu'en clair ou en sombre.
+ */
+enum class AppTheme(val hasLight: Boolean = true, val hasDark: Boolean = true) {
+    CLASSIC,
+    MANGA,
+    SAKURA,
+    OCEAN,
+    FOREST,
+    NEON(hasLight = false),
+    PAPER(hasDark = false),
+    TERMINAL(hasLight = false),
+    CONTRAST,
+    ;
+
+    /** Vrai si le réglage clair / sombre a un effet. */
+    val hasBothModes: Boolean get() = hasLight && hasDark
+}
+
 /** Couleur principale de l'app quand les couleurs du téléphone ne sont pas utilisées. */
 enum class Accent { RED, BLUE, GREEN, PURPLE, ORANGE }
 
@@ -28,6 +48,7 @@ data class AppearanceSettings(
     val backgroundVersion: Long = 0,
     /** Part du fond uni posée sur l'image, de 0 (image nette) à [MAX_BACKGROUND_DIM]. */
     val backgroundDim: Float = DEFAULT_BACKGROUND_DIM,
+    val appTheme: AppTheme = AppTheme.CLASSIC,
 )
 
 /** Lit les réglages enregistrés ; une valeur inconnue ou hors bornes reprend sa valeur par défaut. */
@@ -48,15 +69,17 @@ fun appearanceFrom(
         backgroundVersion = getLong("background_version") ?: defaults.backgroundVersion,
         backgroundDim = (getFloat("background_dim") ?: defaults.backgroundDim)
             .takeIf { !it.isNaN() }?.coerceIn(0f, MAX_BACKGROUND_DIM) ?: defaults.backgroundDim,
+        appTheme = enumOr(getString("app_theme"), defaults.appTheme),
     )
 }
 
 private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
     enumValues<T>().firstOrNull { it.name == name } ?: default
 
-/** Le thème sombre s'applique-t-il ? */
-fun AppearanceSettings.isDark(systemDark: Boolean): Boolean = when (themeMode) {
-    ThemeMode.SYSTEM -> systemDark
-    ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
+/** Le mode sombre s'applique-t-il ? Un thème qui n'a qu'un mode l'impose. */
+fun AppearanceSettings.isDark(systemDark: Boolean): Boolean = when {
+    !appTheme.hasLight -> true
+    !appTheme.hasDark -> false
+    themeMode == ThemeMode.SYSTEM -> systemDark
+    else -> themeMode == ThemeMode.DARK
 }
