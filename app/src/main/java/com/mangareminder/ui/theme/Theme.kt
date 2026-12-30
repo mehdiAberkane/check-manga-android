@@ -122,5 +122,5 @@ fun MangaReminderTheme(settings: AppearanceSettings = AppearanceSettings(), cont
             }
         }
     }
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, shapes = AppShapes, typography = AppTypography, content = content)
 }

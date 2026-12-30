@@ -38,7 +38,7 @@ class ImportExportTest : AppTest() {
     }
 
     private fun openMenu(item: String) {
-        awaitText(str(R.string.app_name))
+        awaitText(str(R.string.home_title))
         openOption(item)
     }
 

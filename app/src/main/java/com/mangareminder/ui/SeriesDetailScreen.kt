@@ -10,16 +10,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +33,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,9 +44,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -54,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +68,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -71,12 +76,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -169,10 +174,16 @@ fun SeriesDetailScreen(
     val gridSize = maxOf(series.totalVolumes ?: 0, series.lastOwned)
     val showNextTile = series.totalVolumes == null && gridSize < MAX_VOLUME
 
+    val gridState = rememberLazyGridState()
+    val titleHidden by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(series.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                // Le grand titre est dans la page : la barre le reprend quand il a défilé.
+                title = {
+                    if (titleHidden) Text(series.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -220,75 +231,91 @@ fun SeriesDetailScreen(
             )
         },
     ) { padding ->
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = gridMinSize),
-            modifier = Modifier.padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                SummaryCard(
-                    series,
-                    cover = series.cover ?: releases.autoCover(),
-                    onChooseCover = { onSearchCovers(series.title) },
-                    onBuy = { showBuy = true }.takeIf { buyVolumes(series, releases).isNotEmpty() },
-                )
-            }
-            if (series.watched) {
+        BoxWithConstraints(Modifier.padding(padding)) {
+            // Au moins gridMinSize par case, marges de l'écran déduites.
+            val columns = ((maxWidth - 32.dp) / gridMinSize).toInt().coerceAtLeast(1)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                state = gridState,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            ) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    ReleasesCard(
-                        series, releases, checking, checkError, onCheckNow,
-                        notificationsBlocked = !canNotify,
-                        onOpenNotificationSettings = { context.startActivity(ReleaseNotifier.settingsIntent(context)) },
-                        onMarkOwned = { onAddVolumes(setOf(it)) },
-                        hasApiKey = hasApiKey,
-                        onOpenApiKey = onOpenApiKey,
+                    Text(
+                        series.title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.readableOverImage().semantics { heading() },
                     )
                 }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(R.string.tap_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-            }
-            items((1..gridSize).toList(), key = { it }) { volume ->
-                val owned = volume in series.ownedVolumes
-                val description = listOfNotNull(
-                    stringResource(R.string.volume_n, volume),
-                    stringResource(R.string.volume_read).takeIf { volume in series.readVolumes },
-                    series.loans[volume]?.let { stringResource(R.string.volume_lent_to, it.to) },
-                ).joinToString(", ")
-                VolumeTile(
-                    label = "$volume",
-                    owned = owned,
-                    read = volume in series.readVolumes,
-                    lent = volume in series.loans,
-                    onClick = { onToggleVolume(volume) },
-                    onLongClick = if (owned) ({ statusVolume = volume }) else null,
-                    modifier = Modifier.semantics {
-                        contentDescription = description
-                        role = Role.Checkbox
-                        toggleableState = ToggleableState(owned)
-                    },
-                )
-            }
-            if (showNextTile) {
-                item(key = "next") {
-                    val description = stringResource(R.string.have_next_volume, gridSize + 1)
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Summary(
+                        series,
+                        cover = series.cover ?: releases.autoCover(),
+                        onChooseCover = { onSearchCovers(series.title) },
+                        onBuy = { showBuy = true }.takeIf { buyVolumes(series, releases).isNotEmpty() },
+                    )
+                }
+                if (series.watched) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        ReleasesCard(
+                            series, releases, checking, checkError, onCheckNow,
+                            notificationsBlocked = !canNotify,
+                            onOpenNotificationSettings = {
+                                context.startActivity(ReleaseNotifier.settingsIntent(context))
+                            },
+                            onMarkOwned = { onAddVolumes(setOf(it)) },
+                            hasApiKey = hasApiKey,
+                            onOpenApiKey = onOpenApiKey,
+                        )
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        stringResource(R.string.tap_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp).readableOverImage(),
+                    )
+                }
+                items((1..gridSize).toList(), key = { it }) { volume ->
+                    val owned = volume in series.ownedVolumes
+                    val description = listOfNotNull(
+                        stringResource(R.string.volume_n, volume),
+                        stringResource(R.string.volume_read).takeIf { volume in series.readVolumes },
+                        series.loans[volume]?.let { stringResource(R.string.volume_lent_to, it.to) },
+                    ).joinToString(", ")
                     VolumeTile(
-                        label = "+",
-                        owned = false,
-                        onClick = { onToggleVolume(gridSize + 1) },
+                        label = "$volume",
+                        owned = owned,
+                        read = volume in series.readVolumes,
+                        lent = volume in series.loans,
+                        onClick = { onToggleVolume(volume) },
+                        onLongClick = if (owned) ({ statusVolume = volume }) else null,
                         modifier = Modifier.semantics {
                             contentDescription = description
-                            role = Role.Button
+                            role = Role.Checkbox
+                            toggleableState = ToggleableState(owned)
                         },
                     )
                 }
+                if (showNextTile) {
+                    item(key = "next") {
+                        val description = stringResource(R.string.have_next_volume, gridSize + 1)
+                        VolumeTile(
+                            label = "+",
+                            owned = false,
+                            onClick = { onToggleVolume(gridSize + 1) },
+                            modifier = Modifier.semantics {
+                                contentDescription = description
+                                role = Role.Button
+                            },
+                        )
+                    }
+                }
+                // La planche va jusqu'au bout, même si la dernière rangée n'est pas pleine.
+                val tiles = gridSize + if (showNextTile) 1 else 0
+                items((columns - tiles % columns) % columns, key = { "shelf-$it" }) { ShelfCell { } }
             }
         }
     }
@@ -366,69 +393,80 @@ fun SeriesDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SummaryCard(series: Series, cover: String?, onChooseCover: () -> Unit, onBuy: (() -> Unit)? = null) {
+private fun Summary(series: Series, cover: String?, onChooseCover: () -> Unit, onBuy: (() -> Unit)? = null) {
     val missing = series.missingVolumes
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Row(Modifier.padding(16.dp)) {
-            cover?.let {
-                CoverImage(
-                    it,
-                    contentDescription = stringResource(R.string.cover_of, series.title),
-                    modifier = Modifier.size(width = 72.dp, height = 108.dp),
-                )
-                Spacer(Modifier.width(16.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).readableOverImage()) {
+        cover?.let {
+            CoverImage(
+                it,
+                contentDescription = stringResource(R.string.cover_of, series.title),
+                modifier = Modifier.size(width = 72.dp, height = 108.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(ownedSummary(series), style = MaterialTheme.typography.titleSmall)
+            when (series.status) {
+                PublicationStatus.FINISHED -> Text(stringResource(R.string.status_summary_finished))
+                PublicationStatus.PAUSED -> Text(stringResource(R.string.status_summary_paused))
+                PublicationStatus.ONGOING -> Unit
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(ownedSummary(series), style = MaterialTheme.typography.titleMedium)
-                when (series.status) {
-                    PublicationStatus.FINISHED -> Text(stringResource(R.string.status_summary_finished))
-                    PublicationStatus.PAUSED -> Text(stringResource(R.string.status_summary_paused))
-                    PublicationStatus.ONGOING -> Unit
-                }
-                series.rating?.let { Text(stringResource(R.string.rating_summary, it, MAX_RATING)) }
-                series.location?.let { Text(stringResource(R.string.location_summary, it)) }
-                series.comment?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                if (series.watched && series.skipsReleaseCheck) {
-                    Text(stringResource(R.string.status_no_check), style = MaterialTheme.typography.bodyMedium)
-                }
-                when {
-                    series.isComplete -> Text(stringResource(R.string.series_complete))
+            series.rating?.let { Text(stringResource(R.string.rating_summary, it, MAX_RATING)) }
+            series.location?.let { Text(stringResource(R.string.location_summary, it)) }
+            series.comment?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            if (series.watched && series.skipsReleaseCheck) {
+                Text(stringResource(R.string.status_no_check), style = MaterialTheme.typography.bodyMedium)
+            }
+            when {
+                series.isComplete -> Text(stringResource(R.string.series_complete))
 
-                    missing.isNotEmpty() -> Text(stringResource(R.string.missing_volumes, formatVolumes(missing)))
+                missing.isNotEmpty() -> Text(stringResource(R.string.missing_volumes, formatVolumes(missing)))
 
-                    series.totalVolumes == null && series.ownedCount > 0 ->
-                        Text(stringResource(R.string.next_to_buy, series.lastOwned + 1))
-                }
-                if (series.readVolumes.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.read_volumes, formatVolumes(series.readVolumes)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                if (series.loans.isNotEmpty()) {
-                    Text(loansSummary(series), style = MaterialTheme.typography.bodyMedium)
-                }
-                // La couleur principale manque de contraste sur ce fond teinté dans certains thèmes.
-                val linkColors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                series.totalVolumes == null && series.ownedCount > 0 ->
+                    Text(stringResource(R.string.next_to_buy, series.lastOwned + 1))
+            }
+            if (series.readVolumes.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.read_volumes, formatVolumes(series.readVolumes)),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
-                TextButton(onClick = onChooseCover, contentPadding = PaddingValues(0.dp), colors = linkColors) {
-                    Text(stringResource(R.string.cover_choose), textDecoration = TextDecoration.Underline)
-                }
+            }
+            if (series.loans.isNotEmpty()) {
+                Text(loansSummary(series), style = MaterialTheme.typography.bodyMedium)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 onBuy?.let {
-                    TextButton(onClick = it, contentPadding = PaddingValues(0.dp), colors = linkColors) {
-                        Text(stringResource(R.string.buy_action), textDecoration = TextDecoration.Underline)
+                    Button(shape = MaterialTheme.shapes.small, onClick = it) {
+                        Text(stringResource(R.string.buy_action))
                     }
+                }
+                TextButton(
+                    shape = MaterialTheme.shapes.small,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    onClick = onChooseCover,
+                ) {
+                    Text(stringResource(R.string.cover_choose))
                 }
             }
         }
     }
 }
 
+/** Un emplacement de l'étagère et son morceau de planche, qui touche celui des cases voisines. */
+@Composable
+private fun ShelfCell(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Column(modifier) {
+        Box(
+            Modifier.fillMaxWidth().padding(start = 1.5.dp, top = 10.dp, end = 1.5.dp).aspectRatio(0.75f),
+            content = content,
+        )
+        Plank()
+    }
+}
+
+/** Tranche d'un tome : pleine s'il est possédé, emplacement pâle sinon. Toute la case se touche. */
 @Composable
 private fun VolumeTile(
     label: String,
@@ -440,43 +478,44 @@ private fun VolumeTile(
     onLongClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(10.dp)
-    Surface(
-        shape = shape,
-        color = if (owned) colors.primary else colors.surface,
-        contentColor = if (owned) colors.onPrimary else colors.onSurfaceVariant,
-        border = if (owned) null else BorderStroke(1.dp, colors.outline),
-        modifier = modifier
-            .aspectRatio(0.75f)
-            .clip(shape)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = onLongClick?.let { stringResource(R.string.volume_status_action) },
-            ),
+    val color by animateColorAsState(if (owned) colors.primary else colors.surfaceContainerHighest, label = "tome")
+    ShelfCell(
+        modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onLongClickLabel = onLongClick?.let { stringResource(R.string.volume_status_action) },
+        ),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            // Le texte visible est remplacé par la description de la case pour TalkBack.
-            Text(
-                label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-            // Petits repères : lu (coche) et prêté (personne), décrits dans la description de la case.
-            if (read) {
-                Icon(
-                    Icons.Default.Done,
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(14.dp),
+        Surface(
+            shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp),
+            color = color,
+            contentColor = if (owned) colors.onPrimary else colors.onSurfaceVariant,
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box {
+                // Le texte visible est remplacé par la description de la case pour TalkBack.
+                Text(
+                    label,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).clearAndSetSemantics {},
                 )
-            }
-            if (lent) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(14.dp),
-                )
+                // Petits repères : lu (coche) et prêté (personne), décrits dans la description de la case.
+                if (read) {
+                    Icon(
+                        Icons.Default.Done,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(4.dp).size(16.dp),
+                    )
+                }
+                if (lent) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp).size(16.dp),
+                    )
+                }
             }
         }
     }
@@ -588,7 +627,7 @@ private fun ReleasesCard(
                     }
                 }
             }
-            OutlinedButton(onClick = onCheckNow, enabled = !checking) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onCheckNow, enabled = !checking) {
                 Text(stringResource(R.string.action_check_now))
             }
         }

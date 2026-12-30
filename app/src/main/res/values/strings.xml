@@ -53,6 +53,7 @@
     <string name="empty_collection">Aucune série pour l\'instant.\nAjoute ta première série avec le bouton en bas.</string>
     <string name="no_match">Aucune série ne correspond à « %1$s ».</string>
     <string name="watched_releases">Sorties surveillées</string>
+    <string name="home_title">Ma collection</string>
     <string name="complete_badge">Complète</string>
     <string name="new_release">🆕 %1$s</string>
     <string name="missing_volumes">Manquants : %1$s</string>
@@ -430,9 +431,14 @@
         <item quantity="other">%d séries vont être ajoutées.</item>
     </plurals>
     <plurals name="owned_of_total">
-        <item quantity="one">%1$d / %2$d tome</item>
-        <item quantity="many">%1$d / %2$d tomes</item>
-        <item quantity="other">%1$d / %2$d tomes</item>
+        <item quantity="one">%1$d sur %2$d tome</item>
+        <item quantity="many">%1$d sur %2$d tomes</item>
+        <item quantity="other">%1$d sur %2$d tomes</item>
+    </plurals>
+    <plurals name="owned_count">
+        <item quantity="one">%1$d tome</item>
+        <item quantity="many">%1$d tomes</item>
+        <item quantity="other">%1$d tomes</item>
     </plurals>
     <plurals name="owned_last">
         <item quantity="one">%1$d tome · dernier : %2$d</item>

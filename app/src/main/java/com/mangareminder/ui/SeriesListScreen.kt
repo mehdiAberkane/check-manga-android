@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -128,7 +127,7 @@ fun SeriesListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = { Text(stringResource(R.string.home_title)) },
                 actions = {
                     if (series.isNotEmpty() && !searchOpen) {
                         IconButton(onClick = { searchOpen = true }) {
@@ -194,14 +193,14 @@ fun SeriesListScreen(
 
                 else -> LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(answers, key = { "answer-${it.series.id}" }) { answer ->
                         VolumeAnswerCard(answer, onMarkOwned = { onMarkOwned(answer.series.id, answer.volume) })
                     }
                     items(filtered, key = { it.id }) { s ->
                         val newRelease = if (s.watched) releases[s.id]?.newRelease(s.lastKnownVolume) else null
-                        SeriesCard(s, newRelease, cover = s.cover ?: releases[s.id].autoCover(), onClick = {
+                        SeriesRow(s, newRelease, cover = s.cover ?: releases[s.id].autoCover(), onClick = {
                             onOpen(s.id)
                         })
                     }
@@ -308,7 +307,11 @@ private fun VolumeAnswerCard(answer: VolumeAnswer, onMarkOwned: () -> Unit) {
                 }
             }
             if (!owned) {
-                Button(onClick = onMarkOwned, modifier = Modifier.padding(start = 8.dp)) {
+                Button(
+                    shape = MaterialTheme.shapes.small,
+                    onClick = onMarkOwned,
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
                     Text(stringResource(R.string.action_bought))
                 }
             }
@@ -316,87 +319,83 @@ private fun VolumeAnswerCard(answer: VolumeAnswer, onMarkOwned: () -> Unit) {
     }
 }
 
+/** Une série rangée sur son étagère : les emplacements pâles montrent les tomes qui manquent. */
 @Composable
-private fun SeriesCard(series: Series, newRelease: Release?, cover: String?, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp)) {
-            cover?.let {
-                CoverImage(it, contentDescription = null, modifier = Modifier.size(width = 48.dp, height = 72.dp))
-                Spacer(Modifier.width(12.dp))
-            }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        series.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
+private fun SeriesRow(series: Series, newRelease: Release?, cover: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).readableOverImage().padding(vertical = 4.dp)) {
+        cover?.let {
+            CoverImage(it, contentDescription = null, modifier = Modifier.size(width = 48.dp, height = 72.dp))
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Row {
+                Text(
+                    series.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).alignByBaseline(),
+                )
+                if (series.watched) {
+                    Icon(
+                        Icons.Outlined.Notifications,
+                        contentDescription = stringResource(R.string.watched_releases),
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp).size(18.dp).alignBy { it.measuredHeight * 5 / 6 },
                     )
-                    if (series.watched) {
-                        Icon(
-                            Icons.Outlined.Notifications,
-                            contentDescription = stringResource(R.string.watched_releases),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                    if (series.isComplete) {
-                        Text(
-                            stringResource(R.string.complete_badge),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
                 }
                 Text(
-                    ownedSummary(series),
+                    ownedShort(series),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp).alignByBaseline(),
                 )
-                series.totalVolumes?.let { total ->
-                    LinearProgressIndicator(
-                        progress = { (series.ownedCount.toFloat() / total).coerceAtMost(1f) },
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
-                newRelease?.let {
-                    Text(
-                        stringResource(R.string.new_release, it.describe().text()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-                if (series.loans.isNotEmpty()) {
-                    Text(
-                        loansSummary(series),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-                val missing = series.missingVolumes
-                if (missing.isNotEmpty()) {
-                    Text(
-                        stringResource(R.string.missing_volumes, formatVolumes(missing)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+            }
+            SeriesShelf(series, Modifier.padding(top = 6.dp))
+            newRelease?.let {
+                Text(
+                    stringResource(R.string.new_release, it.describe().text()),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.primary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            listOfNotNull(gapsSummary(series), loansSummary(series).takeIf { series.loans.isNotEmpty() }).forEach {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }
 }
 
-/** « 3 / 30 tomes », « 4 tomes · dernier : 6 » ou « Aucun tome » ; l'accord suit le nombre affiché. */
+/** Ce qu'il reste à trouver : les tomes manquants, le prochain à acheter, ou rien si la série est complète. */
+@Composable
+private fun gapsSummary(series: Series): String? {
+    val missing = series.missingVolumes
+    return when {
+        series.isComplete -> stringResource(R.string.complete_badge)
+        missing.isNotEmpty() -> stringResource(R.string.missing_volumes, formatVolumes(missing))
+        series.ownedCount > 0 -> stringResource(R.string.next_to_buy, series.lastOwned + 1)
+        else -> null
+    }
+}
+
+/** « 3 sur 30 tomes » ou « 4 tomes » : l'étagère montre déjà le dernier. */
+@Composable
+private fun ownedShort(series: Series): String = if (series.totalVolumes == null && series.ownedCount > 0) {
+    pluralStringResource(R.plurals.owned_count, series.ownedCount, series.ownedCount)
+} else {
+    ownedSummary(series)
+}
+
+/** « 3 sur 30 tomes », « 4 tomes · dernier : 6 » ou « Aucun tome » ; l'accord suit le nombre affiché. */
 @Composable
 fun ownedSummary(series: Series): String {
     val count = series.ownedCount

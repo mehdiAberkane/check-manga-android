@@ -107,7 +107,7 @@ class BuyLinksTest : AppTest() {
     fun shoppingList_hasABuyButtonPerSeries() {
         seed(Series(id = 1, title = "Naruto", totalVolumes = 5, ownedVolumes = setOf(1, 2)))
         launch()
-        awaitText(str(R.string.app_name))
+        awaitText(str(R.string.home_title))
         openOption(str(R.string.menu_shopping))
         click(str(R.string.buy_action))
         awaitText(str(R.string.buy_title, "Naruto"))

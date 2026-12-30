@@ -9,7 +9,9 @@ Application Android pour se souvenir des tomes de manga qu'on possède déjà.
 - Liste des séries avec recherche (loupe en haut), nombre de tomes possédés et tomes manquants.
 - Filtres de la liste (toutes, incomplètes, complètes, surveillées, nouveautés, prêtées) et tri (titre, ajout
   récent, tomes manquants), mémorisés entre deux ouvertures.
-- Fiche d'une série : grille des tomes, un appui coche ou décoche un tome.
+- Accueil : chaque série est une étagère, avec une tranche par tome possédé et un emplacement pâle par
+  tome manquant (plusieurs rangées pour les longues séries).
+- Fiche d'une série : les tomes rangés sur des planches, un appui coche ou décoche un tome.
 - Ajout rapide de plusieurs tomes : `1-12, 15, 17`.
 - Appui long sur un tome possédé : « Lu » et « Prêté à… » (nom, date). Petites icônes dans la grille,
   résumé « Lus » / « Prêtés » sur la fiche et la carte, filtre « Prêtés » dans la liste. Décocher un tome
@@ -161,6 +163,12 @@ application : annuler. L'empreinte SHA-256 de `version.json` ne sert qu'à déte
 ## Licence
 
 [MIT](LICENSE).
+
+Les polices [Dela Gothic One](https://github.com/syakuzen/DelaGothic) (titres) et
+[Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) (texte) sont sous licence SIL Open Font
+License 1.1. Leurs licences sont dans `app/src/main/assets/licenses`, donc aussi dans l'APK. Les fichiers de
+`res/font` sont réduits aux caractères latins avec `pyftsubset` ; les autres écritures utilisent la police du
+téléphone.
 
 ## Stack
 

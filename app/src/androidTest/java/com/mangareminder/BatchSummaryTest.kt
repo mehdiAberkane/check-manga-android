@@ -63,7 +63,7 @@ class BatchSummaryTest : AppTest() {
     @Test
     fun menu_offersTheBatchScan() {
         launch()
-        awaitText(str(R.string.app_name))
+        awaitText(str(R.string.home_title))
         click(str(R.string.tab_options))
         awaitText(str(R.string.menu_scan_batch))
     }
