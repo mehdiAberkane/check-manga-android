@@ -103,7 +103,9 @@ fun VolumeStatusDialog(
                             ?: stringResource(R.string.volume_lent_to, loan.to),
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                    OutlinedButton(onClick = onReturn) { Text(stringResource(R.string.action_returned)) }
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onReturn) {
+                        Text(stringResource(R.string.action_returned))
+                    }
                 } else {
                     OutlinedTextField(
                         value = borrower,
@@ -113,6 +115,7 @@ fun VolumeStatusDialog(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedButton(
+                        shape = MaterialTheme.shapes.small,
                         onClick = {
                             onLend(borrower)
                             borrower = ""

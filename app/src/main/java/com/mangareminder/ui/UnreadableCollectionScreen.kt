@@ -87,6 +87,7 @@ fun UnreadableCollectionScreen(
             Text(stringResource(R.string.unreadable_text), style = MaterialTheme.typography.bodyLarge)
             if (hasAutoBackup) {
                 Button(
+                    shape = MaterialTheme.shapes.small,
                     onClick = {
                         scope.launch {
                             if (!onRestoreLatest()) {
@@ -99,10 +100,13 @@ fun UnreadableCollectionScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.unreadable_restore)) }
             }
-            OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(shape = MaterialTheme.shapes.small, onClick = {
+                importLauncher.launch(arrayOf("*/*"))
+            }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.menu_import))
             }
             OutlinedButton(
+                shape = MaterialTheme.shapes.small,
                 onClick = { exportLauncher.launch("manga-reminder-abime-${LocalDate.now()}.json") },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.unreadable_export)) }

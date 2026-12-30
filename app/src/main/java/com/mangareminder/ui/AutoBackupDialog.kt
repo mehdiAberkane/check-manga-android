@@ -62,7 +62,9 @@ fun AutoBackupDialog(
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
-                    OutlinedButton(onClick = onBackupNow) { Text(stringResource(R.string.backup_now)) }
+                    OutlinedButton(shape = MaterialTheme.shapes.small, onClick = onBackupNow) {
+                        Text(stringResource(R.string.backup_now))
+                    }
                     TextButton(onClick = {
                         folderPicker.launch(null)
                     }) { Text(stringResource(R.string.backup_change_folder)) }

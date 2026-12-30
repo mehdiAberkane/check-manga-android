@@ -15,7 +15,7 @@ class MenuScreensTest : AppTest() {
     private val naruto = Series(id = 1, title = "Naruto", totalVolumes = 5, ownedVolumes = setOf(1, 2))
 
     private fun openMenu(item: String) {
-        awaitText(str(R.string.app_name))
+        awaitText(str(R.string.home_title))
         openOption(item)
     }
 
